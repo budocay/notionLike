@@ -242,7 +242,7 @@ async function mesurerLeBouton(page: Page, nom: string): Promise<MesureDuBouton>
   }, nombre);
 }
 
-test("F-038-AC1 la table sans colonne, puis la colonne « zer » : le bouton « Ajouter une colonne » est exposé, actif, de boîte non nulle, dans la fenêtre et non recouvert, à 1280 et à 360", async ({
+test("F-038-AC1 F-038-AC2 la table sans colonne, puis la colonne « zer » : le bouton « Ajouter une colonne » est exposé, actif, de boîte non nulle, dans la fenêtre et non recouvert, à 1280 et à 360", async ({
   page,
 }) => {
   await creerUneTableVide(page, "Sans titre");

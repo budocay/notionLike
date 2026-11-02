@@ -21,7 +21,7 @@ async function creerLaColonne(
 }
 
 describe("diagnostic : le bouton « Ajouter une colonne » d'une table de une colonne (F-038-AC1)", () => {
-  it("F-038-AC1 le scénario de la capture : table sans colonne, colonne « zer » de type Texte par l'invitation, puis un bouton exposé et actif", async () => {
+  it("F-038-AC1 F-038-AC2 le scénario de la capture : table sans colonne, colonne « zer » de type Texte par l'invitation, puis un bouton exposé et actif", async () => {
     const { utilisateur } = rendreLaTable();
     await creerLaColonne(
       utilisateur,
