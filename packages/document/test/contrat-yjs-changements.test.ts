@@ -7,6 +7,9 @@ import * as Y from "yjs";
 
 import { creerDocumentTable, type DocumentTable } from "../src/index.ts";
 
+// Le type que Yjs range dans `transaction.changed`.
+type TypeYjs = Y.Transaction["changed"] extends Map<infer T, unknown> ? T : never;
+
 interface Changement {
   /** Nom de la racine atteinte en remontant par `parent`. */
   readonly racine: string;
@@ -21,10 +24,10 @@ function decrire(doc: Y.Doc, transaction: Y.Transaction): Changement[] {
   doc.share.forEach((type, nom) => noms.set(type, nom));
   const changements: Changement[] = [];
   transaction.changed.forEach((cles, type) => {
-    let courant: Y.AbstractType<unknown> = type;
+    let courant: TypeYjs = type;
     let profondeur = 0;
     while (courant.parent !== null) {
-      courant = courant.parent as Y.AbstractType<unknown>;
+      courant = courant.parent as TypeYjs;
       profondeur += 1;
     }
     changements.push({
@@ -148,7 +151,7 @@ describe("F-034-AC11 contrat de yjs : transaction.changed et parent", () => {
   it("F-034-AC11 parent remonte d'une cellule jusqu'à la racine lignes, en passant par la carte de ligne", () => {
     const { table, colonne } = tableAvecColonne();
     const ligne = table.creerLigne();
-    let cellules: Y.AbstractType<unknown> | undefined;
+    let cellules: TypeYjs | undefined;
     table.doc.once("afterTransaction", (transaction: Y.Transaction) => {
       cellules = [...transaction.changed.keys()][0];
     });
