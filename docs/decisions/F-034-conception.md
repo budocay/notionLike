@@ -9,6 +9,8 @@ Note écrite avant le code. `ARCHITECTURE.md` n'est pas touché ici : il sera al
 
 **Tier : reste `standard`. Aucune ADR.** Raisons plus bas (« Tier et ADR »).
 
+> **Amendé le 2026-11-02, après l'arrêt du bloc 1 (H8)** : tier `structurel`, ADR-0020 (proposée), suite ordonnée persistante au lieu des trois tableaux copiés. Voir la dernière section, « Amendement du 2026-11-02 : suite ordonnée persistante ». Elle remplace ici « Table tenue » (état et coût), « Coût attendu », « Tier et ADR » et « Plan par blocs ». Le reste de la note tient.
+
 ## Constat
 
 - Sur `a64bf5f`, `apresTransaction` relit toute la table à chaque fin de transaction (`lectureDe`). C'est `lireEntrees` qui convertit chaque ligne Yjs, soit 42,6 ms à 4 000 lignes (H1). La façade compare ensuite (`memeTable`, en O(n·c)) et notifie. `creerLigne` relit elle aussi toute la table. Résultat : n créations coûtent n relectures complètes, deux par création.
@@ -281,3 +283,255 @@ La signature et les effets visibles ne changent pas : branche « SINON » d'AC9.
 - **Contenu piégé** (valeurs non conformes, champs manquants) : la lecture tolérante est la même fonction qu'avant (`lireLigne`, `valeurConforme`).
 - **Mémoire** : les repères sont une `WeakMap` et ne retiennent aucune carte Yjs. La file `attendues` est bornée.
 - Les autres menaces du produit (accès à un document d'un autre espace, membre retiré, invitation rejouée) ne sont pas touchées : rien ne change hors de `packages/document`.
+
+## Amendement du 2026-11-02 : suite ordonnée persistante
+
+Base : `b759321`. Lu : `MEMORY/features/F-034.md` (section « Bloc 1 de la reprise du 2026-11-02 »), le prototype hors dépôt (`proto.ts`, `bench2.ts`), `rang.ts`, `table.ts`, `packages/document/test/table-contrat.test.ts`, `.dependency-cruiser.cjs`, les lecteurs de `TableLue.lignes` dans `apps/web/src`.
+
+Décision du dev, le 2026-11-02 :
+
+- une structure persistante, écrite à la main, sans dépendance ;
+- aucune dette, et une création vraiment linéaire ;
+- le passage en tier structurel est accepté.
+
+Ce qui suit remplace :
+
+- dans « Table tenue », l'état en trois tableaux et la copie de `lues` ;
+- « Coût attendu » ;
+- « Tier et ADR » ;
+- « Plan par blocs ».
+
+Le reste tient : contrat Yjs, lignes touchées, façade, file `attendues`, `etatCourant()`, correction, alternatives A à E, coutures et menaces.
+
+### Mesure relancée, et ce qu'elle dit
+
+Le hook de périmètre refuse à agent-architecte-conception toute écriture dans le scratchpad. Je n'ai donc pas pu prototyper la structure retenue, et je ne l'ai pas contourné. J'ai relancé `bench2.ts` tel quel, avec ses variantes déjà prévues, sans rien écrire :
+
+- `CPU=1 REP=8`, temps CPU du processus ;
+- minimum de 8 paires de séries alternées ;
+- création en fin, charge de 8 à 11.
+
+| Variante                                                      | 5 000 (ms CPU) | 10 000 (ms CPU) | Rapport min |
+| ------------------------------------------------------------- | -------------- | --------------- | ----------- |
+| Yjs seul (deux relevés)                                       | 96 / 100       | 206 / 204       | 2,14 / 2,04 |
+| Table tenue, copie de `lues`, 1 abonné                        | 150            | 455             | 3,05        |
+| Même chose, sans abonné                                       | 151            | 460             | 3,05        |
+| Sans copie de `lues`, 1 abonné                                | 130            | 328             | 2,53        |
+| Sans copie, sans abonné                                       | 126            | 326             | 2,59        |
+| Sans copie, repères par champ interne au lieu d'une `WeakMap` | 122            | 312             | 2,55        |
+
+Ce que ces relevés montrent :
+
+- La copie de `lues` coûte environ 0,5 de rapport, avec ou sans abonné. Elle a lieu à chaque changement, parce qu'une table lue déjà rendue doit rester immuable, et pas parce qu'un abonné lit.
+- Le constat du bloc 1 (« les abonnés lisent `lire()` à chaque notification ») ne suffit pas à écarter la matérialisation à l'accès : aucun abonné réel ne lit `lignes`.
+  - `refusDeLaFacade` ignore la valeur (`apps/web/src/table/session-table.ts:81`).
+  - `getSnapshot` rend la référence seule (`EcranDeTable.tsx:39`, `:47`).
+  - Le banc du bloc 1 lisait `lignes.length` dans le rappel, ce que l'application ne fait pas.
+- Ce qui empêche la matérialisation à l'accès, c'est l'immuabilité. Une table lue remplacée sans avoir été lue doit rendre plus tard sa propre séquence. Il faut donc que la séquence soit **persistante**.
+- La `WeakMap` des repères ne coûte rien de mesurable.
+- Sans copie, il reste environ 0,45 de rapport au-dessus de Yjs seul en fin de table. Cet écart n'est expliqué ni par la copie, ni par l'abonné, ni par les repères. La décomposition est imposée au bloc 4, plus bas.
+- En tête et au milieu, le `memmove` des trois tableaux s'y ajoute. Bloc 1 : 3,45 et 3,52.
+
+### Structure retenue : arbre B+ persistant à tailles (ADR-0020)
+
+| Option                                                                              | Création, retrait, déplacement                                                                                       | `lire()` | 1er accès à `lignes`         | Accès par indice ou identifiant      | Verdict                                                     |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------- | ------------------------------------ | ----------------------------------------------------------- |
+| O1. Liste à fragments persistante (index et fragments de 64 lignes au plus)         | O(n/64 + 64) : ≈ 220 copies à 10 000 lignes, ≈ 1 600 à 100 000 ; n²/64 au total                                      | O(1)     | O(n)                         | O(1) par index, à recopier : O(n/64) | Écartée : pas linéaire, dette repoussée                     |
+| **O2. Arbre B+ persistant à tailles** (capacité 32, fusion sous 8, copie du chemin) | O(log n) : au plus h tableaux de 32 recopiés, h = 3 à 10 000 lignes en remplissage courant, h ≤ 1 + ⌈log₈ n⌉ au pire | O(1)     | O(n), une fois par table lue | O(log n)                             | **Retenue**                                                 |
+| O2 bis. Arbre binaire persistant (treap, AVL)                                       | O(log₂ n) nœuds alloués, ≈ 14 à 10 000 lignes                                                                        | O(1)     | O(n), plus lent (pointeurs)  | O(log n)                             | Écartée au profit d'O2                                      |
+| O3. `lignes` devient une suite non tableau                                          | comme O2                                                                                                             | O(1)     | aucun                        | O(log n)                             | Écartée : migration sans gain                               |
+| O4. `Proxy` qui fait passer l'arbre pour un tableau                                 | comme O2                                                                                                             | O(1)     | aucun                        | piège à chaque accès                 | Écartée : rendus 10 à 50 fois plus lents, égalités fragiles |
+| O5. Tableau mutable partagé entre versions                                          | O(1) en fin                                                                                                          | O(1)     | aucun                        | O(1)                                 | Écartée : casse l'immuabilité (H7, React)                   |
+
+Complexités avec O2 :
+
+| Opération                                                               | Coût                                                                                           |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Création (fin, tête, milieu), retrait, déplacement, écriture de cellule | O(log n) dans la suite, plus O(k log n) pour comparer les k lignes touchées                    |
+| `lire()`                                                                | O(1)                                                                                           |
+| Premier accès à `lignes` d'une table lue                                | O(n), par concaténation des feuilles, puis O(1) : même tableau à chaque accès                  |
+| Parcours                                                                | O(n), sur le tableau matérialisé                                                               |
+| Accès interne par indice                                                | O(log n), par descente sur les tailles                                                         |
+| Accès interne par identifiant                                           | O(log n) : entrée en cache, puis clé (rang, id), puis descente                                 |
+| Ouverture, sortie de refus, repli                                       | O(n log n) pour le tri, puis O(n) pour la construction ascendante (comme la relecture d'avant) |
+| Changement de colonnes                                                  | O(n·c), recalcul puis construction ascendante (comme avant)                                    |
+| Réattribution élargie (F-029-AC7)                                       | O(n), déjà en O(n) par ses écritures                                                           |
+
+Rien d'autre n'est en O(n) par opération.
+
+**Forme rendue aux appelants : le contrat public est gardé.**
+
+- `lire(): TableLue` ne change pas.
+- `TableLue.lignes` reste un `readonly LigneLue[]`, vrai tableau (`Array.isArray`).
+  - C'est une propriété propre et énumérable à accesseur, écrite en littéral (`get lignes()`).
+  - L'accesseur construit le tableau au premier accès, puis rend toujours le même.
+- `colonnes` reste une donnée.
+- La table garde la même référence tant qu'elle ne change pas (H7).
+
+Aucun appelant n'est donc à migrer. Lecteurs de `lignes` relevés sur `b759321`, pour la couture (AC15) :
+
+- `apps/web/src/vues-de-table/lignes-affichees.ts:22`, `:24`, `:73`, `:87` : au rendu, par `useAffichage` ;
+- `apps/web/src/vues-de-table/actions.ts:161` (`moyens.lue.lignes`) et `kanban/deplacement.ts:115` (`lue.lignes.map`) : à un geste ;
+- `EcranDeTable.tsx:47` et `session-table.ts:81` : la référence seule.
+
+Les autres `.lignes` d'`apps/web/src` portent sur les lignes affichées, pas sur `TableLue`. Ce que cela implique :
+
+- Une notification ne matérialise rien. Un rendu matérialise une fois par table lue rendue. Une rafale synchrone de 10 000 créations ne produit qu'un rendu, `useSyncExternalStore` regroupant les mises à jour de même voie.
+- Côté tests :
+  - `toEqual`, la décomposition, `JSON.stringify` et `structuredClone` lisent l'accesseur comme une donnée ;
+  - `table-contrat.test.ts:299` (`toEqual({ colonnes: [], lignes: [] })`) passe tel quel.
+
+### Fichiers (tous dans `packages/document/src`)
+
+- **`suite-ordonnee.ts`** : nouveau fichier, pur, qui n'importe rien.
+  - `SuiteOrdonnee<T>` générique, par comparateur.
+  - Opérations : suite vide, construction ascendante depuis une suite triée (O(n)), insertion, retrait, élément à un indice, indice d'une clé, taille, passage en tableau.
+  - Nœuds `readonly`, jamais modifiés après construction. Capacité de 32 ; un nœud tombé sous 8 est fusionné avec un voisin, puis recoupé s'il dépasse 32.
+- **`table-tenue.ts`** : nouveau fichier, pur, qui importe `table.ts` et `suite-ordonnee.ts`.
+  - Ce que « Table tenue » décrivait, posé sur la suite : application d'un lot de lignes relues (retrait, puis insertion par clé (rang, id)), recalcul sur colonnes changées, reconstruction au-delà du seuil, détection du changement avec partage des objets inchangés (H7).
+  - `tableLueDe(colonnes, suite)` construit la table lue, avec `lignes` matérialisé à l'accès.
+  - Le cache mutable des entrées par identifiant reste à la façade. Seule la suite (ordre et `LigneLue`) est persistante, puisque c'est elle que retiennent les tables lues déjà rendues.
+  - Pourquoi un fichier séparé : `table-contrat.test.ts:226` et `:270` (F-017-AC24) figent que `table.ts` n'importe que `rang|arbre|table|erreurs`. Ce test ne se modifie pas (AC1, règle 4).
+- **`table.ts`** : `memeLigne` et `memeColonne` sont exportés, pour `table-tenue.ts`, sans import nouveau. `lireEtatTable` et `EtatTable` restent ; la relecture complète et les opérations sur les colonnes s'en servent.
+- **`rang.ts`** : `insertionDansSuite(suite, position, longueurMax)`, avec `SuiteDeRangs { readonly taille: number; rangA(indice): Rang | undefined; tous(): readonly Rang[] }`.
+  - Elle reprend le chemin local d'`insertionParmi` en lisant les rangs par indice. Elle lit au plus 2 rangs, plus la série des rangs égaux au précédent.
+  - Elle n'appelle `tous()` que pour la réattribution élargie.
+  - `insertionParmi(rangs, …)` lui délègue par un adaptateur de tableau : signature inchangée pour `document-espace.ts:375` et `document-table.ts:435`.
+- **`format-table.ts`, `document-table.ts`** : comme décrit plus haut. `etatCourant()` rend la table tenue, y compris dans le cas de repli, où elle est construite depuis une relecture complète. Toutes les opérations la lisent (H6, retenue) :
+  - `creerLigne` : `insertionDansSuite` sur la suite ;
+  - `supprimerLigne` (`:366`, `findIndex`) : indice de la clé ;
+  - `deplacerLigne` (`:709`) : retrait persistant de la ligne, puis `insertionDansSuite` sur cette version ;
+  - `ecrireCellule` (`:730`) : élément par identifiant ;
+  - les opérations de colonnes et d'options gardent leurs tableaux, qui sont petits.
+
+### Tier : `structurel` (cas 1 de la spec), ADR-0020 en « proposé »
+
+- Cas 1 : deux nouveaux fichiers purs, à inscrire dans `document-coeur-pur`.
+- Cas 2 à 4 non concernés :
+  - aucun type racine créé ;
+  - aucune règle de lecture d'ADR-0016 changée ;
+  - aucune dépendance, la structure étant écrite à la main ;
+  - ni format, ni rang écrit, ni migration ne changent.
+
+À commiter par le dev dans `.dependency-cruiser.cjs`, en remplacement de la règle actuelle. C'est le seul fichier protégé touché ; `vitest.config.*` et `package.json` ne bougent pas :
+
+```js
+    {
+      name: "document-coeur-pur",
+      severity: "error",
+      comment:
+        "ADR-0003, ADR-0016, ADR-0020 : rang, arbre, table, table tenue, suite ordonnée et erreurs sont purs ; ils n'importent qu'eux-mêmes (ni yjs, ni format, ni format-table, ni façade).",
+      from: { path: "^packages/document/src/(rang|arbre|table|table-tenue|suite-ordonnee|erreurs)\\.ts$" },
+      to: { pathNot: "^packages/document/src/(rang|arbre|table|table-tenue|suite-ordonnee|erreurs)\\.ts$" },
+    },
+```
+
+`table-contrat.test.ts` reste tel quel : son motif `COEUR_PUR` ne contrôle que les imports de `table.ts`, qui n'en gagne aucun.
+
+### Plan par blocs mis à jour (un commit par bloc ; le bloc 1 est fait : `4beba0a`, `b759321`)
+
+0. **Dev** : la règle `document-coeur-pur` ci-dessus, avant le bloc 2.
+1. Fait : contrat Yjs, puis arrêt H8.
+2. **`suite-ordonnee.ts`**, avec ses tests purs (AC14) :
+   - séquences égales à un tableau trié de référence, sur des suites à graine fixée (fast-check est déjà en devDependency) ;
+   - insertions en tête, au milieu et en fin, retraits, fusions ;
+   - version précédente intacte ;
+   - nœuds neufs bornés par la hauteur ;
+   - hauteur bornée ;
+   - construction ascendante égale aux insertions successives.
+3. **`rang.ts`, `insertionDansSuite`.** Test par accès comptés : sur 100 000 rangs sans série égale, au plus 2 lectures et aucun appel à `tous()`. Résultat égal à `insertionParmi` sur des tableaux à graine fixée, séries de rangs égaux et réattribution élargie comprises. Les tests existants de `rang` passent sans modification.
+4. **`table-tenue.ts`**, avec ses tests purs :
+   - lots aléatoires comparés à `lireEtatTable` ;
+   - partage des `LigneLue` (H7) ;
+   - changement détecté si et seulement si `memeTable` est faux ;
+   - forme et immuabilité des tables lues (AC15).
+
+   Puis **go/no-go H8** sur un prototype hors dépôt, comme au bloc 1 : la façade du prototype branchée sur les `suite-ordonnee.ts` et `table-tenue.ts` du dépôt. Le seuil de reconstruction par tri est fixé ici.
+
+5. **Branchement dans la façade** : l'ancien bloc 3, avec ses retraits de code et de tests, et le test différentiel (AC11), plus les opérations par la suite (H6).
+6. **Sémantique en transaction** (AC12) : l'ancien bloc 4.
+7. **Mesures** AC7, AC8 et AC13, en temps CPU (protocole ci-dessous). Rapport dans `MEMORY/features/F-034.md`.
+8. **Alignement** d'`ARCHITECTURE.md` sur le diff livré (agent-architecte-conception), puis dossier, gate de conception et gates de revue.
+
+**Condition d'arrêt du bloc 4 (H8), en temps CPU.** L'horloge murale est inexploitable sous charge (bloc 1).
+
+Protocole :
+
+- `process.threadCpuUsage()`, le temps CPU du fil qui exécute la boucle (Node ≥ 26, `engines` de `package.json`). Il est indépendant des autres fils et processus.
+- Chauffe de 2 000 créations, puis au moins 8 paires de séries alternées de 5 000 et 10 000 créations ; on garde le minimum par taille.
+- Référence « Yjs seul » : les mêmes écritures sans façade, mesurées dans le même processus juste avant.
+- Abonnés comme les réels : `lire()`, référence seule. Un seul accès à `lignes` en fin de série, qui figure un rendu.
+- Charge relevée (`os.loadavg()`).
+
+Arrêt et escalade au dev si l'un de ces cas se produit, en fin (1 et 2 abonnés), en tête ou au milieu (1 abonné) :
+
+- (a) rapport min 10 000 / 5 000 ≥ 2,8 ;
+- (b) rapport min − rapport min de Yjs seul ≥ 0,7 ;
+- (c) 5 000 créations en fin avec abonné au-delà de 400 ms CPU.
+
+Calibrage, sur les relevés ci-dessus :
+
+- la copie actuelle donne 3,05, soit + 0,9 à + 1,0 sur Yjs : elle arrête ;
+- la variante sans copie donne 2,53 à 2,59, soit + 0,4 à + 0,55 : elle passe.
+
+Relevé obligatoire, même sans arrêt : la décomposition de l'écart à Yjs seul, en quatre paliers. Elle doit expliquer le résidu d'environ 0,45 mesuré sans copie :
+
+- écouteur `afterTransaction` vide ;
+- plus le calcul des lignes touchées et la relecture de la ligne ;
+- plus la suite ;
+- plus la détection.
+
+### Estimations (non mesurées : la structure n'a pas pu être prototypée ici)
+
+- Surcoût de la suite par création : une descente de 3 niveaux et au plus 3 tableaux de 32 recopiés. C'est environ 1 µs, contre environ 20 µs pour l'écriture Yjs.
+- Le rapport attendu est donc celui de la variante sans copie : 2,5 à 2,6 en CPU (minimum), en fin, en tête et au milieu, puisque le `memmove` disparaît.
+- 5 000 créations avec abonné : 130 à 150 ms CPU.
+- Déchets par création : environ 1 Ko (le chemin recopié), contre environ 20 Ko en moyenne pour la copie de `lues` à 10 000 lignes.
+
+### Retouches de spec (textes complets, pour agent-planif ; le dev valide)
+
+- **En-tête** : `Tier : structurel`. `Revue : reviewer-frontend` ne change pas.
+- **Historique (ajout)** : troisième amendement du 2026-11-02, après l'arrêt H8 du bloc 1 : rapport 10 000 / 5 000 de 3,0 à 3,5 en temps CPU, contre 2,0 à 2,1 pour Yjs seul. La cause mesurée est la copie de la séquence des lignes à chaque changement. Décision du dev : une structure persistante écrite à la main, sans dépendance ; la feature passe `structurel` (ADR-0020, section « Amendement du 2026-11-02 » de la note de conception). AC7, AC8, AC9 et H8 sont réécrits, AC14 et AC15 sont nouveaux, « Hors périmètre » et « Pourquoi ce tier » sont mis à jour. La spec repasse en brouillon : le dev la revalide.
+- **F-034-AC7 (réécrit)** : QUAND 5 000 puis 10 000 lignes sont créées de suite sur un document vierge (une colonne de texte), en fin de table avec un abonné puis avec deux, puis en tête et au milieu (position n/2) avec un abonné, chaque abonné appelant `lire()` dans son rappel, LE SYSTÈME DOIT garder dans chacun de ces cas le temps CPU des 10 000 créations sous trois fois celui des 5 000 (rapport linéaire : 2, quadratique : 4 ou plus).
+  - Mesure : temps CPU du fil (`process.threadCpuUsage()`), chauffe de 2 000 créations, au moins cinq paires de séries alternées, comparaison des minimums.
+  - Plafonds : 5 000 créations à positions variées, avec abonné, sous 20 secondes d'horloge (H4).
+  - Relevé non asserté : 5 000 écritures de cellule avec abonné (H6).
+  - Le test déclare lui-même un délai explicite assez large pour ses séries et ses plafonds (le défaut de Vitest est de 5 secondes), et ne touche pas à `vitest.config.*`.
+- **F-034-AC8 (réécrit)** : QUAND la suite de contrôles passe, LE SYSTÈME DOIT créer 5 000 lignes de suite en fin de table, avec un abonné, en moins de 0,5 seconde de temps CPU du fil, et en moins de 2 secondes d'horloge sur une machine au repos. Cible relevée dans le rapport de la feature, avec la charge (`os.loadavg()`), et non assertée par un test à seuil serré (H4). Les 10 000 créations sont relevées.
+- **F-034-AC9 (complété)** : SI la signature de `creerLigne` de la façade, `(valeurs?, position?) => IdLigne`, ou un effet visible de la création (ordre, réattribution de rangs, notification), ou la forme de `TableLue` (`lignes` tableau, AC15) change, ALORS un test de couture DOIT énumérer les appelants de la façade et échouer tant que l'un d'eux n'est pas adapté :
+  - `apps/web/src/vues-de-table/actions.ts`, lignes 131 et 161 ;
+  - `apps/web/src/vues-de-table/kanban/actions-de-carte.ts`, ligne 130 ;
+  - `apps/web/src/vues-de-table/kanban/deplacement.ts`, ligne 115 ;
+  - `apps/web/src/vues-de-table/lignes-affichees.ts`, lignes 22, 24, 73 et 87 ;
+  - les tests d'`apps/web/test/` qui créent des lignes.
+
+  Ces lignes sont relevées au 2026-11-02 sur `b759321`. SINON, la feature DOIT l'établir en laissant `pnpm typecheck` et les tests d'`apps/web` passer sans modification d'un seul appelant.
+
+- **F-034-AC14 (nouveau, suite ordonnée persistante)** : QUAND un élément est inséré dans une suite ordonnée de n éléments (n jusqu'à 100 000), ou en est retiré, en tête, au milieu ou en fin, LE SYSTÈME DOIT produire une nouvelle version :
+  - où au plus 2h + 1 nœuds ne sont pas partagés par référence avec la version précédente (h : hauteur de la suite, au plus 1 + ⌈log₈ n⌉) ;
+  - où la version précédente garde exactement sa séquence ;
+  - où la séquence de la nouvelle version égale celle d'un tableau trié de référence soumis aux mêmes opérations ;
+  - où la construction ascendante depuis une suite triée donne la même séquence que les insertions successives.
+
+  Un test pur, sans horloge, à graine fixée, DOIT le vérifier après chaque opération.
+
+- **F-034-AC15 (nouveau, forme de la table lue)** : QUAND `lire()` rend une table lue, `lignes` DOIT être un vrai tableau (`Array.isArray`), le même à chaque accès pour une même table lue, et égal à celui d'une relecture complète. QUAND une table lue rendue n'a pas encore été lue, puis que d'autres transactions changent la table, l'accès à son `lignes` DOIT rendre la séquence de sa propre fin de transaction, jamais une séquence postérieure. Ni la notification ni `lire()` ne DOIVENT construire le tableau des lignes. Un test DOIT couvrir :
+  - une table lue gardée sans accès pendant 100 créations, suppressions et écritures de cellule ;
+  - puis l'accès à son `lignes`, comparé à la séquence relevée par une façade neuve au même moment.
+- **F-034-AC11** : inchangé.
+- **F-034-AC13** : inchangé, sauf que les mesures sont en temps CPU du fil, comme AC7.
+- **H8 (réécrite)** : le seuil de reconstruction de l'ordre par tri (lignes touchées au-delà d'environ n/4) est fixé par la mesure du bloc 4 et consigné dans le rapport.
+  - Condition d'arrêt du bloc 4, avant le branchement dans la façade : en temps CPU du fil (`process.threadCpuUsage()`), chauffe de 2 000 créations, au moins 8 paires de séries alternées de 5 000 et 10 000, minimum par taille, référence « Yjs seul » mesurée dans le même processus, abonnés qui ne lisent que la référence et un accès à `lignes` en fin de série.
+  - Le producteur s'arrête et escalade si, en fin (1 et 2 abonnés), en tête ou au milieu (1 abonné), le rapport minimal 10 000 / 5 000 atteint 2,8, ou dépasse de 0,7 ou plus celui de Yjs seul, ou si 5 000 créations en fin avec abonné dépassent 400 ms CPU.
+  - Le rapport décompose l'écart à Yjs seul : écouteur vide ; lignes touchées et relecture ; suite ; détection.
+- **Hors périmètre (phrase réécrite)** : « tout changement du format du document de table ou de la stratégie de rangs écrits, et toute dépendance nouvelle (la suite ordonnée est écrite à la main, ADR-0020) ». Le reste ne change pas.
+- **Pourquoi ce tier (réécrit)** : `structurel`. Deux fichiers purs nouveaux dans `packages/document/src`, `suite-ordonnee.ts` et `table-tenue.ts`, sont inscrits dans le contrat `document-coeur-pur` (`.dependency-cruiser.cjs`, commité par le dev) ; ADR-0020. Comportement, format, rangs écrits et signature publique sont inchangés : `TableLue.lignes` reste un tableau. Ni dépendance (`transaction.changed` et `AbstractType.parent` sont publics dans yjs 13.6.33), ni migration, ni type racine créé, ni règle d'ADR-0016 changée. Le producteur s'arrête et escalade au dev :
+  - si l'implémentation exige un autre fichier nouveau, la création de types racine, un changement de règle d'ADR-0016 ou une dépendance ;
+  - ou sur la condition d'arrêt de H8.
+- **H6, H7** : inchangées. H6 est retenue, H7 aussi ; avec la suite, les objets `LigneLue` inchangés gardent leur référence.
+
+### Menaces (complément)
+
+- **Mise à jour géante.** Au-delà du seuil, la suite est reconstruite par tri, puis par construction ascendante : le coût reste en O(n log n), comme la relecture d'avant.
+- **Mémoire.** Les versions anciennes ne sont retenues que par les consommateurs qui gardent une table lue. Chacune ne possède en propre que son chemin et, une fois lue, son tableau matérialisé.
+- **Hauteur.** La fusion sous 8 borne la hauteur. Une suite forgée ne peut pas la faire croître au-delà de 1 + ⌈log₈ n⌉, vérifié par AC14.
