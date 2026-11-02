@@ -1,6 +1,6 @@
 # F-015 — Conception (mode rapide) : présence et curseurs des autres membres
 
-Date : 2026-10-22. Spec : `specs/F-015.md`, revalidée par le dev (`ae18490`). Mode rapide : pas de gate de conception avant le code. Décisions difficiles à défaire : ADR-0020 (proposé). Veille : `MEMORY/VEILLE.md`, les trois sections du 2026-10-22 (Hocuspocus 4.7.0 et 4.7.1, `y-protocols` 1.0.7, extension de curseurs 3.31.4 et greffon de `@tiptap/y-tiptap` 3.0.9).
+Date : 2026-10-22. Spec : `specs/F-015.md`, revalidée par le dev (`ae18490`). Mode rapide : pas de gate de conception avant le code. Décisions difficiles à défaire : ADR-0025 (proposé). Veille : `MEMORY/VEILLE.md`, les trois sections du 2026-10-22 (Hocuspocus 4.7.0 et 4.7.1, `y-protocols` 1.0.7, extension de curseurs 3.31.4 et greffon de `@tiptap/y-tiptap` 3.0.9).
 
 Le code démarre après la fusion de F-018 puis de F-032 dans `main`, puis celle de `main` dans `F-015` (bloc 0). Les noms de la synchronisation cités ici sont ceux de F-018 (`#affiche`, `afficherPage`, `afficherTable`, `afficherAucun`, `PageSynchronisee.idDocument`). `ARCHITECTURE.md` sera aligné après le code.
 
@@ -179,7 +179,7 @@ Sans React, sans DOM, sans minuterie propre (règles de l'annexe). Il reçoit un
    - Si Vitest refuse la directive dans ce projet, demander au dev un troisième projet (texte en annexe, conditionnel).
 9. **agent-frontend** — `apps/web/e2e/presence.spec.ts` (F-015-AC33), lancé à la main par le dev avec la pile (D-003).
 
-Puis : alignement d'`ARCHITECTURE.md` et addendum de l'ADR-0020 (agent-architecte-conception), dossier de revue, gates (`reviewer-frontend`, `reviewer-backend`, `reviewer-api`, sécurité, architecture, craft).
+Puis : alignement d'`ARCHITECTURE.md` et addendum de l'ADR-0025 (agent-architecte-conception), dossier de revue, gates (`reviewer-frontend`, `reviewer-backend`, `reviewer-api`, sécurité, architecture, craft).
 
 ## Fichiers touchés
 
@@ -244,7 +244,7 @@ Lus en lecture seule : `../notionLike-F-018/docs/decisions/F-018-conception.md` 
 - `packages/contrats` : F-018 modifie `src/synchro.ts` ; F-015 ajoute un fichier et des exports à `index.ts`, sans recouvrement de lignes.
 - `.dependency-cruiser.cjs` : F-018 modifie la ligne de `web-src-liste-blanche` que F-015 étend. L'annexe est écrite contre la version de F-018 et ne s'applique pas sur le `main` d'aujourd'hui.
 - `eslint.config.mjs` : F-018 modifie `FICHIERS_NOM_DE_BASE_WEB` ; F-015 ajoute un bloc distinct (son diff s'applique sur les deux versions). F-032 ne touche aucun fichier protégé.
-- Numéros d'ADR : ADR-0019 est prise par F-018 ; F-032 n'en crée pas ; F-015 prend ADR-0020.
+- Numéros d'ADR : ADR-0019 est prise par F-018 ; F-032 n'en crée pas ; F-015 prend ADR-0025 (renumérotée le 2026-11-02 : ADR-0020 à ADR-0024 sont prises par F-023, F-016, F-026 et F-043).
 - `ARCHITECTURE.md` : aligné par chaque feature après son code, dans l'ordre des fusions.
 
 ## Retouches de spec à proposer au dev (spec non modifiée)
@@ -259,7 +259,7 @@ Lus en lecture seule : `../notionLike-F-018/docs/decisions/F-018-conception.md` 
 
 - **Usurpation** : un membre, `lecteur` compris, qui publie l'identifiant de compte d'un autre est écarté (F-015-AC16).
 - **Retrait forgé ou relayé** : un retrait ou une modification de l'état d'un autre compte est écarté, y compris après une reconnexion de la victime (table, F-015-AC17).
-- **Squat d'identifiant de client** : résiduel, accepté, consigné dans l'ADR-0020.
+- **Squat d'identifiant de client** : résiduel, accepté, consigné dans l'ADR-0025.
 - **État piégé (exception, gel de l'affichage)** : il n'atteint jamais l'extension (copies validées).
 - **Nom piégé (HTML, sens d'écriture)** : nœud de texte dans `<bdi>`, aucun attribut tiré d'un nom.
 - **Inondation** : plafonds du relais inchangés, 20 états par compte et par document, regroupement client à 5 messages par seconde ; le journal reste exposé (R-d).
@@ -307,7 +307,7 @@ Texte exact, écrit contre la branche `F-018` à `f456afe` : c'est l'état de `m
        severity: "error",
        comment:
 -        "F-013-AC38, H13 : le module de synchronisation n'importe que lui-même, l'interface de la persistance, le contrôle de forme des identifiants, les exports de @notionlike/document, l'entrée publique de @notionlike/contrats, yjs et @hocuspocus/provider : ni React, ni l'édition, ni l'interface, ni le compte, ni la session d'espace ou de page.",
-+        "F-013-AC38, H13, F-015, ADR-0020 : le module de synchronisation n'importe que lui-même, l'interface de la persistance, le contrôle de forme des identifiants, les exports de @notionlike/document, l'entrée publique de @notionlike/contrats, yjs, y-protocols (objet de présence de l'ouverture de la page affichée) et @hocuspocus/provider : ni React, ni l'édition, ni l'interface, ni le compte, ni la session d'espace ou de page.",
++        "F-013-AC38, H13, F-015, ADR-0025 : le module de synchronisation n'importe que lui-même, l'interface de la persistance, le contrôle de forme des identifiants, les exports de @notionlike/document, l'entrée publique de @notionlike/contrats, yjs, y-protocols (objet de présence de l'ouverture de la page affichée) et @hocuspocus/provider : ni React, ni l'édition, ni l'interface, ni le compte, ni la session d'espace ou de page.",
        from: { path: "^apps/web/src/synchronisation/" },
        to: {
          pathNot: [
@@ -328,7 +328,7 @@ Texte exact, écrit contre la branche `F-018` à `f456afe` : c'est l'état de `m
 +      name: "edition-y-protocols-types-seulement",
 +      severity: "error",
 +      comment:
-+        "F-015-AC29, ADR-0020 : le module d'édition ne nomme l'objet de présence que par son type ; il n'en crée aucun et n'importe rien d'exécutable de y-protocols.",
++        "F-015-AC29, ADR-0025 : le module d'édition ne nomme l'objet de présence que par son type ; il n'en crée aucun et n'importe rien d'exécutable de y-protocols.",
 +      from: { path: "^apps/web/src/edition/" },
 +      to: { path: "(^|/)node_modules/y-protocols/", dependencyTypesNot: ["type-only"] },
 +    },
@@ -336,7 +336,7 @@ Texte exact, écrit contre la branche `F-018` à `f456afe` : c'est l'état de `m
 +      name: "web-presence-liste-blanche",
 +      severity: "error",
 +      comment:
-+        "F-015-AC29, H13, ADR-0020 : le module de présence n'importe que lui-même, l'entrée publique de @notionlike/contrats, yjs et y-protocols : ni React, ni le fournisseur, ni Tiptap ou ProseMirror, ni la synchronisation, l'édition, le compte ou l'interface.",
++        "F-015-AC29, H13, ADR-0025 : le module de présence n'importe que lui-même, l'entrée publique de @notionlike/contrats, yjs et y-protocols : ni React, ni le fournisseur, ni Tiptap ou ProseMirror, ni la synchronisation, l'édition, le compte ou l'interface.",
 +      from: { path: "^apps/web/src/presence/" },
 +      to: {
 +        pathNot: [

@@ -1,4 +1,4 @@
-# ADR-0020 — Présence : table d'attribution du serveur, état publié réduit à l'identifiant et au curseur, objet de présence filtré côté client
+# ADR-0025 — Présence : table d'attribution du serveur, état publié réduit à l'identifiant et au curseur, objet de présence filtré côté client
 
 Statut : proposé
 Date : 2026-10-22
