@@ -9,7 +9,7 @@ Note écrite avant le code. `ARCHITECTURE.md` n'est pas touché ici : il sera al
 
 **Tier : reste `standard`. Aucune ADR.** Raisons plus bas (« Tier et ADR »).
 
-> **Amendé le 2026-11-02, après l'arrêt du bloc 1 (H8)** : tier `structurel`, ADR-0020 (proposée), suite ordonnée persistante au lieu des trois tableaux copiés. Voir la dernière section, « Amendement du 2026-11-02 : suite ordonnée persistante ». Elle remplace ici « Table tenue » (état et coût), « Coût attendu », « Tier et ADR » et « Plan par blocs ». Le reste de la note tient.
+> **Amendé le 2026-11-02, après l'arrêt du bloc 1 (H8)** : tier `structurel`, ADR-0026 (proposée), suite ordonnée persistante au lieu des trois tableaux copiés. Voir la dernière section, « Amendement du 2026-11-02 : suite ordonnée persistante ». Elle remplace ici « Table tenue » (état et coût), « Coût attendu », « Tier et ADR » et « Plan par blocs ». Le reste de la note tient.
 
 ## Constat
 
@@ -332,7 +332,7 @@ Ce que ces relevés montrent :
 - Sans copie, il reste environ 0,45 de rapport au-dessus de Yjs seul en fin de table. Cet écart n'est expliqué ni par la copie, ni par l'abonné, ni par les repères. La décomposition est imposée au bloc 4, plus bas.
 - En tête et au milieu, le `memmove` des trois tableaux s'y ajoute. Bloc 1 : 3,45 et 3,52.
 
-### Structure retenue : arbre B+ persistant à tailles (ADR-0020)
+### Structure retenue : arbre B+ persistant à tailles (ADR-0026)
 
 | Option                                                                              | Création, retrait, déplacement                                                                                       | `lire()` | 1er accès à `lignes`         | Accès par indice ou identifiant      | Verdict                                                     |
 | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | -------- | ---------------------------- | ------------------------------------ | ----------------------------------------------------------- |
@@ -404,7 +404,7 @@ Les autres `.lignes` d'`apps/web/src` portent sur les lignes affichées, pas sur
   - `ecrireCellule` (`:730`) : élément par identifiant ;
   - les opérations de colonnes et d'options gardent leurs tableaux, qui sont petits.
 
-### Tier : `structurel` (cas 1 de la spec), ADR-0020 en « proposé »
+### Tier : `structurel` (cas 1 de la spec), ADR-0026 en « proposé »
 
 - Cas 1 : deux nouveaux fichiers purs, à inscrire dans `document-coeur-pur`.
 - Cas 2 à 4 non concernés :
@@ -420,7 +420,7 @@ Les autres `.lignes` d'`apps/web/src` portent sur les lignes affichées, pas sur
       name: "document-coeur-pur",
       severity: "error",
       comment:
-        "ADR-0003, ADR-0016, ADR-0020 : rang, arbre, table, table tenue, suite ordonnée et erreurs sont purs ; ils n'importent qu'eux-mêmes (ni yjs, ni format, ni format-table, ni façade).",
+        "ADR-0003, ADR-0016, ADR-0026 : rang, arbre, table, table tenue, suite ordonnée et erreurs sont purs ; ils n'importent qu'eux-mêmes (ni yjs, ni format, ni format-table, ni façade).",
       from: { path: "^packages/document/src/(rang|arbre|table|table-tenue|suite-ordonnee|erreurs)\\.ts$" },
       to: { pathNot: "^packages/document/src/(rang|arbre|table|table-tenue|suite-ordonnee|erreurs)\\.ts$" },
     },
@@ -491,7 +491,7 @@ Relevé obligatoire, même sans arrêt : la décomposition de l'écart à Yjs se
 ### Retouches de spec (textes complets, pour agent-planif ; le dev valide)
 
 - **En-tête** : `Tier : structurel`. `Revue : reviewer-frontend` ne change pas.
-- **Historique (ajout)** : troisième amendement du 2026-11-02, après l'arrêt H8 du bloc 1 : rapport 10 000 / 5 000 de 3,0 à 3,5 en temps CPU, contre 2,0 à 2,1 pour Yjs seul. La cause mesurée est la copie de la séquence des lignes à chaque changement. Décision du dev : une structure persistante écrite à la main, sans dépendance ; la feature passe `structurel` (ADR-0020, section « Amendement du 2026-11-02 » de la note de conception). AC7, AC8, AC9 et H8 sont réécrits, AC14 et AC15 sont nouveaux, « Hors périmètre » et « Pourquoi ce tier » sont mis à jour. La spec repasse en brouillon : le dev la revalide.
+- **Historique (ajout)** : troisième amendement du 2026-11-02, après l'arrêt H8 du bloc 1 : rapport 10 000 / 5 000 de 3,0 à 3,5 en temps CPU, contre 2,0 à 2,1 pour Yjs seul. La cause mesurée est la copie de la séquence des lignes à chaque changement. Décision du dev : une structure persistante écrite à la main, sans dépendance ; la feature passe `structurel` (ADR-0026, section « Amendement du 2026-11-02 » de la note de conception). AC7, AC8, AC9 et H8 sont réécrits, AC14 et AC15 sont nouveaux, « Hors périmètre » et « Pourquoi ce tier » sont mis à jour. La spec repasse en brouillon : le dev la revalide.
 - **F-034-AC7 (réécrit)** : QUAND 5 000 puis 10 000 lignes sont créées de suite sur un document vierge (une colonne de texte), en fin de table avec un abonné puis avec deux, puis en tête et au milieu (position n/2) avec un abonné, chaque abonné appelant `lire()` dans son rappel, LE SYSTÈME DOIT garder dans chacun de ces cas le temps CPU des 10 000 créations sous trois fois celui des 5 000 (rapport linéaire : 2, quadratique : 4 ou plus).
   - Mesure : temps CPU du fil (`process.threadCpuUsage()`), chauffe de 2 000 créations, au moins cinq paires de séries alternées, comparaison des minimums.
   - Plafonds : 5 000 créations à positions variées, avec abonné, sous 20 secondes d'horloge (H4).
@@ -524,8 +524,8 @@ Relevé obligatoire, même sans arrêt : la décomposition de l'écart à Yjs se
   - Condition d'arrêt du bloc 4, avant le branchement dans la façade : en temps CPU du fil (`process.threadCpuUsage()`), chauffe de 2 000 créations, au moins 8 paires de séries alternées de 5 000 et 10 000, minimum par taille, référence « Yjs seul » mesurée dans le même processus, abonnés qui ne lisent que la référence et un accès à `lignes` en fin de série.
   - Le producteur s'arrête et escalade si, en fin (1 et 2 abonnés), en tête ou au milieu (1 abonné), le rapport minimal 10 000 / 5 000 atteint 2,8, ou dépasse de 0,7 ou plus celui de Yjs seul, ou si 5 000 créations en fin avec abonné dépassent 400 ms CPU.
   - Le rapport décompose l'écart à Yjs seul : écouteur vide ; lignes touchées et relecture ; suite ; détection.
-- **Hors périmètre (phrase réécrite)** : « tout changement du format du document de table ou de la stratégie de rangs écrits, et toute dépendance nouvelle (la suite ordonnée est écrite à la main, ADR-0020) ». Le reste ne change pas.
-- **Pourquoi ce tier (réécrit)** : `structurel`. Deux fichiers purs nouveaux dans `packages/document/src`, `suite-ordonnee.ts` et `table-tenue.ts`, sont inscrits dans le contrat `document-coeur-pur` (`.dependency-cruiser.cjs`, commité par le dev) ; ADR-0020. Comportement, format, rangs écrits et signature publique sont inchangés : `TableLue.lignes` reste un tableau. Ni dépendance (`transaction.changed` et `AbstractType.parent` sont publics dans yjs 13.6.33), ni migration, ni type racine créé, ni règle d'ADR-0016 changée. Le producteur s'arrête et escalade au dev :
+- **Hors périmètre (phrase réécrite)** : « tout changement du format du document de table ou de la stratégie de rangs écrits, et toute dépendance nouvelle (la suite ordonnée est écrite à la main, ADR-0026) ». Le reste ne change pas.
+- **Pourquoi ce tier (réécrit)** : `structurel`. Deux fichiers purs nouveaux dans `packages/document/src`, `suite-ordonnee.ts` et `table-tenue.ts`, sont inscrits dans le contrat `document-coeur-pur` (`.dependency-cruiser.cjs`, commité par le dev) ; ADR-0026. Comportement, format, rangs écrits et signature publique sont inchangés : `TableLue.lignes` reste un tableau. Ni dépendance (`transaction.changed` et `AbstractType.parent` sont publics dans yjs 13.6.33), ni migration, ni type racine créé, ni règle d'ADR-0016 changée. Le producteur s'arrête et escalade au dev :
   - si l'implémentation exige un autre fichier nouveau, la création de types racine, un changement de règle d'ADR-0016 ou une dépendance ;
   - ou sur la condition d'arrêt de H8.
 - **H6, H7** : inchangées. H6 est retenue, H7 aussi ; avec la suite, les objets `LigneLue` inchangés gardent leur référence.

@@ -1,4 +1,4 @@
-# ADR-0020 — Table lue tenue sur une suite ordonnée persistante
+# ADR-0026 — Table lue tenue sur une suite ordonnée persistante
 
 Statut : proposé
 Date : 2026-11-02
