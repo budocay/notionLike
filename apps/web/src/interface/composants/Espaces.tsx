@@ -76,7 +76,7 @@ export function Actions({ children }: { readonly children: ReactNode }): ReactEl
   return <div className={ESPACES.actions}>{children}</div>;
 }
 
-interface ProprietesBouton {
+interface ProprietesDeBase {
   readonly libelle: string;
   /** Nom accessible, quand il cite ce qui est visé (F-014-AC36). */
   readonly nom?: string | undefined;
@@ -98,10 +98,21 @@ interface ProprietesBouton {
   readonly arret?: string | undefined;
 }
 
+/**
+ * `indisponible` exige `raison` (F-036-AC5) : `aria-disabled` au lieu de `disabled`, atteignable au
+ * clavier, sans effet, la raison en description. Le type interdit l'une sans l'autre.
+ */
+type ProprietesBouton = ProprietesDeBase &
+  (
+    { readonly indisponible?: undefined } | { readonly indisponible: true; readonly raison: string }
+  );
+
 export function Bouton(props: ProprietesBouton): ReactElement {
   const idRaison = useId();
   const raison = props.raison;
-  const sansEffet = raison !== undefined && props.resterFocalisable === true;
+  // Deux voies vers le même état : `indisponible` (F-036, typé avec `raison`) et `resterFocalisable` (F-021).
+  const sansEffet =
+    raison !== undefined && (props.indisponible === true || props.resterFocalisable === true);
   return (
     <>
       <button
@@ -109,10 +120,10 @@ export function Bouton(props: ProprietesBouton): ReactElement {
         type={props.type ?? "button"}
         className={ESPACES.bouton}
         aria-label={props.nom}
-        disabled={(raison !== undefined && !sansEffet) || props.desactive === true}
-        aria-disabled={sansEffet ? true : undefined}
+        disabled={!sansEffet && (raison !== undefined || props.desactive === true)}
+        aria-disabled={sansEffet ? "true" : undefined}
         aria-describedby={raison === undefined ? undefined : idRaison}
-        onClick={sansEffet ? undefined : props.surActivation}
+        onClick={sansEffet ? (evenement) => evenement.preventDefault() : props.surActivation}
         tabIndex={props.tabIndex}
         onFocus={props.surFocus}
         data-arret={props.arret}
