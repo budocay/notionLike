@@ -69,8 +69,46 @@ export function ZoneDEdition(props: ProprietesZoneDEdition): ReactElement {
 }
 
 /** Habille le contenu saisi : titres, paragraphes, listes, invite du bloc vide. */
-export function ZoneDeSaisie({ children }: { readonly children: ReactNode }): ReactElement {
-  return <div className={EDITION.saisie}>{children}</div>;
+export function ZoneDeSaisie(props: {
+  readonly children: ReactNode;
+  readonly finDePage?: FinDePageAffichee | null | undefined;
+}): ReactElement {
+  const { finDePage } = props;
+  return (
+    <>
+      <div className={EDITION.saisie}>{props.children}</div>
+      {finDePage !== undefined && finDePage !== null && (
+        <ZoneDeFinDePage ligne={finDePage.ligne} surActivation={finDePage.surActivation} />
+      )}
+    </>
+  );
+}
+
+/**
+ * Zone de fin de page (F-040-AC1 à AC3) : sous la zone de saisie, hors du contenu ; masquée aux
+ * technologies d'assistance et non focalisable. Un clic ou un toucher l'active ; l'appui de la
+ * souris n'ôte pas le focus à l'éditeur. La ligne de fin n'est rendue que si le dernier bloc n'est
+ * pas un paragraphe.
+ */
+/** Ce que la zone de fin de page affiche et déclenche. */
+export interface FinDePageAffichee {
+  readonly ligne: boolean;
+  readonly surActivation: () => void;
+}
+
+function ZoneDeFinDePage(props: FinDePageAffichee): ReactElement {
+  return (
+    <div
+      role="presentation"
+      aria-hidden="true"
+      data-fin-de-page=""
+      className={EDITION.finDePage}
+      onMouseDown={(evenement) => evenement.preventDefault()}
+      onClick={props.surActivation}
+    >
+      {props.ligne && <div data-ligne-de-fin="" className={EDITION.ligneDeFin} />}
+    </div>
+  );
 }
 
 export interface CommandeDeBloc {

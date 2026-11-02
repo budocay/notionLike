@@ -137,7 +137,7 @@ describe("la ligne de fin (F-040-AC1)", () => {
     expect(ligneDeFin()).not.toBeNull();
   });
 
-  it("F-040-AC1 l'habillage tient en classes de l'application : hauteur d'au moins la cible tactile, curseur de texte, jetons seuls", () => {
+  it("F-040-AC1 F-040-AC11 l'habillage tient en classes de l'application : hauteur d'au moins la cible tactile, curseur de texte, jetons seuls", () => {
     const classes = lire("src/interface/composants/edition.classes.ts");
     const finDePage = /finDePage:\s*"([^"]*)"/.exec(classes)?.[1]?.split(/\s+/) ?? [];
     const ligne = /ligneDeFin:\s*"([^"]*)"/.exec(classes)?.[1]?.split(/\s+/) ?? [];

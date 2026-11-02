@@ -18,6 +18,7 @@ import type * as Y from "yjs";
 import {
   BarreDeBlocs,
   type CommandeDeBloc,
+  type FinDePageAffichee,
   MenuDeCommandes,
   PanneauDeLien,
   PoigneeDeBloc,
@@ -25,7 +26,6 @@ import {
   ZoneDEdition,
   ZoneDeSaisie,
 } from "../interface/composants/Edition.tsx";
-import { EDITION } from "../interface/composants/edition.classes.ts";
 import {
   ADRESSE_DU_LIEN_REFUSEE,
   AIDE_DU_BLOC_CODE,
@@ -116,6 +116,15 @@ export interface ProprietesEditeurDePage {
   readonly lectureSeule?: boolean | undefined;
 }
 
+/** La zone de fin de page (F-040), absente en lecture seule : elle n'y est pas active (AC6). */
+function useFinDePage(editeur: Editor | null, lectureSeule: boolean): FinDePageAffichee | null {
+  const ligne = useLigneDeFin(editeur);
+  if (editeur === null || lectureSeule) {
+    return null;
+  }
+  return { ligne, surActivation: () => void activerLaFinDePage(editeur) };
+}
+
 export function EditeurDePage(props: ProprietesEditeurDePage): ReactElement {
   const { geste, annonce, liens } = useLiensHorsEditeur();
   const editeur = useEditeur(props, liens);
@@ -127,6 +136,7 @@ export function EditeurDePage(props: ProprietesEditeurDePage): ReactElement {
   const poignees = avecPoignees(props, lectureSeule);
   const poignee = usePoigneeAuCurseur(editeur, zone, barre.focusDedans && poignees, geste);
   const idDeLAide = useAideDuBlocCode(editeur, barre, lectureSeule);
+  const finDePage = useFinDePage(editeur, lectureSeule);
   const surTouche = (frappe: KeyboardEvent<HTMLElement>): void => {
     if (editeur !== null && !lectureSeule) {
       surToucheDeLaZone(frappe, { editeur, props, barre, panneau, refBarre });
@@ -142,10 +152,9 @@ export function EditeurDePage(props: ProprietesEditeurDePage): ReactElement {
       surTouche={surTouche}
       annonce={regionDEtat(barre, annonce, menu.etat)}
     >
-      <ZoneDeSaisie>
+      <ZoneDeSaisie finDePage={finDePage}>
         <EditorContent editor={editeur} />
       </ZoneDeSaisie>
-      <FinDePage editeur={lectureSeule ? null : editeur} />
       {menu.etat !== undefined && <MenuDeCommandes {...proprietesDuMenu(menu, menu.etat)} />}
       <Poignees
         editeur={poignees ? editeur : null}
@@ -164,39 +173,6 @@ export function EditeurDePage(props: ProprietesEditeurDePage): ReactElement {
       )}
     </ZoneDEdition>
   );
-}
-
-/**
- * Zone de fin de page (F-040-AC1 à AC3) : sous la zone de saisie, hors du contenu ; masquée aux
- * technologies d'assistance et non focalisable. Un clic ou un toucher l'active ; l'appui de la
- * souris n'ôte pas le focus à l'éditeur. La ligne de fin n'est rendue que si le dernier bloc n'est
- * pas un paragraphe.
- */
-function ZoneDeFinDePage(props: {
-  readonly ligne: boolean;
-  readonly surActivation: () => void;
-}): ReactElement {
-  return (
-    <div
-      role="presentation"
-      aria-hidden="true"
-      data-fin-de-page=""
-      className={EDITION.finDePage}
-      onMouseDown={(evenement) => evenement.preventDefault()}
-      onClick={props.surActivation}
-    >
-      {props.ligne && <div data-ligne-de-fin="" className={EDITION.ligneDeFin} />}
-    </div>
-  );
-}
-
-/** La zone de fin de page (F-040), absente en lecture seule : elle n'y est pas active (AC6). */
-function FinDePage({ editeur }: { readonly editeur: Editor | null }): ReactElement | null {
-  const ligne = useLigneDeFin(editeur);
-  if (editeur === null) {
-    return null;
-  }
-  return <ZoneDeFinDePage ligne={ligne} surActivation={() => void activerLaFinDePage(editeur)} />;
 }
 
 /** La barre de blocs affichée, et le panneau de lien sous elle quand il est ouvert. */

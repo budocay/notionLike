@@ -54,7 +54,7 @@ export function activerLaFinDePage(editeur: Editor): boolean {
   const { state, view } = editeur;
   const tr = state.tr;
   if (dernier.type.name !== PARAGRAPHE) {
-    const suite: SuiteDe = dernier.type.spec.code === true ? "code" : "page";
+    const suite: SuiteDe = dernier.type.spec["code"] ? "code" : "page";
     tr.insert(state.doc.content.size, paragraphe.createAndFill() ?? paragraphe.create());
     tr.setMeta(PARAGRAPHE_DE_FIN, suite);
   }
