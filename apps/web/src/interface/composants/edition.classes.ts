@@ -2,9 +2,14 @@
 // sans cadre, la barre de blocs flottante, posée près de la sélection sans déplacer le contenu, et
 // le panneau de lien, posé sous elle.
 export const EDITION = {
-  corps: "flex grow flex-col px-normal pb-immense etroit:px-vaste",
-  colonne: "mx-auto flex w-full max-w-lecture grow flex-col gap-normal",
-  zone: "relative flex grow flex-col",
+  corps: "px-normal pb-immense etroit:px-vaste",
+  colonne: "mx-auto flex w-full max-w-lecture flex-col gap-normal",
+  zone: "relative",
+  // Rendu de page seul (`enColonne`, F-040-AC1) : le corps, la colonne et la zone s'étirent jusqu'au
+  // bas de la zone principale en colonne ; les autres appelants gardent les classes ci-dessus.
+  corpsEnColonne: "flex grow flex-col px-normal pb-immense etroit:px-vaste",
+  colonneEnColonne: "mx-auto flex w-full max-w-lecture grow flex-col gap-normal",
+  zoneEnColonne: "relative flex grow flex-col",
   saisie: "contenu-de-page saisie-sans-contour wrap-anywhere text-courant text-texte-principal",
   note: "text-courant text-texte-secondaire",
   barre:
@@ -51,6 +56,8 @@ export const EDITION = {
   // y tient la place du paragraphe final tant que le dernier bloc n'est pas un paragraphe.
   // Elle s'étire (`grow`) jusqu'au bas de la zone principale, que la coquille remplit en colonne.
   finDePage: "min-h-cible grow cursor-text",
+  // Repère du DOM seul (`data-ligne-de-fin`) : la zone a déjà la hauteur d'une cible, la ligne ne
+  // change rien à l'écran ; elle dit aux tests et au navigateur que le paragraphe final manque.
   ligneDeFin: "min-h-cible",
   // Région d'état de l'éditeur : lue par les technologies d'assistance, hors de la vue.
   annonce: "sr-only",

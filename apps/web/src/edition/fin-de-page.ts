@@ -46,9 +46,12 @@ export function useLigneDeFin(editeur: Editor | null, actif: boolean): boolean {
  * dedans ; si le dernier bloc en est un, le curseur va à sa fin, sans rien écrire (F-040-AC2).
  */
 export function activerLaFinDePage(editeur: Editor): void {
+  if (editeur.isDestroyed || !editeur.isEditable) {
+    return;
+  }
   const paragraphe = editeur.schema.nodes[PARAGRAPHE];
   const dernier = editeur.state.doc.lastChild;
-  if (!editeur.isEditable || editeur.isDestroyed || paragraphe === undefined || dernier === null) {
+  if (paragraphe === undefined || dernier === null) {
     return;
   }
   const { state, view } = editeur;

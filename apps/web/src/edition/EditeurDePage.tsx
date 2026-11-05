@@ -144,6 +144,7 @@ export function EditeurDePage(props: ProprietesEditeurDePage): ReactElement {
   return (
     <ZoneDEdition
       ref={zone}
+      enColonne
       surFocus={barre.surFocus}
       surPerteDeFocus={(evenement) =>
         [barre, panneau].forEach((un) => un.surPerteDeFocus(evenement))
@@ -555,9 +556,10 @@ function useEditeur(
       },
       { surChangement: surChangementDuMenu },
     );
-    annoncerLesAjoutsDeFin(cree, annoncer);
+    const cesserDAnnoncer = annoncerLesAjoutsDeFin(cree, annoncer);
     setEditeur(cree);
     return () => {
+      cesserDAnnoncer();
       cesserDeGarder();
       detruire();
     };

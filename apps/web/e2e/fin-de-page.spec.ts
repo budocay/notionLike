@@ -5,10 +5,12 @@
 // même chose avec `tap`. Rechargement : la page porte exactement ces blocs. Hors des hooks tant que
 // D-003 n'est pas levée. À la main, par le dev (H5) : le clavier virtuel sur un appareil tactile réel.
 // Découpage (AC12) : la spec décrit un seul parcours (souris, puis toucher sur un troisième bloc,
-// rechargement final). Un contexte Playwright est soit à la souris, soit tactile (`hasTouch`,
-// `isMobile` se fixent à sa création) : le parcours est donc joué en deux tests, un par contexte,
-// chacun complet (Entrée trois fois, second bloc code, geste dans la zone, rechargement), avec la
-// même fonction `scenario`. Le geste se porte tout en bas de la zone, dans l'espace vide sous le
+// rechargement final). Il est joué en deux tests, un par contexte, chacun complet (Entrée trois
+// fois, second bloc code, geste dans la zone, rechargement), avec la même fonction `scenario`. Ce
+// n'est pas une contrainte de Playwright : dans un contexte `hasTouch`, `click()` reste une souris et
+// `tap()` y est le toucher. Deux contextes gardent un pointeur fin pour la souris, et un pointeur
+// tactile pour le toucher, comme deux appareils réels. Le geste se porte tout en bas de la zone,
+// dans l'espace vide sous le
 // dernier bloc, et non au centre de la zone : c'est ce qui prouve qu'elle atteint le bas de la page.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 

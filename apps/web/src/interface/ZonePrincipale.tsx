@@ -181,7 +181,7 @@ export function ZonePrincipale(props: Proprietes): ReactElement {
   return (
     <Principale ref={props.ref} enColonne>
       {entete(props)}
-      {contenu !== null && <CorpsDePage>{contenu}</CorpsDePage>}
+      {contenu !== null && <CorpsDePage enColonne>{contenu}</CorpsDePage>}
     </Principale>
   );
 }

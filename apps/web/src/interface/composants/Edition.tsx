@@ -1,5 +1,6 @@
 import {
   type CSSProperties,
+  type DragEvent,
   Fragment,
   type FocusEvent,
   type FormEvent,
@@ -17,10 +18,15 @@ import {
 import { EDITION } from "./edition.classes.ts";
 
 /** Corps d'une page, sous son titre : la même colonne de lecture, centrée (F-003-AC38). */
-export function CorpsDePage({ children }: { readonly children: ReactNode }): ReactElement {
+export function CorpsDePage(props: {
+  readonly children: ReactNode;
+  /** Vrai : le corps s'étire jusqu'au bas de la zone principale en colonne (F-040-AC1). */
+  readonly enColonne?: boolean | undefined;
+}): ReactElement {
+  const enColonne = props.enColonne === true;
   return (
-    <div className={EDITION.corps}>
-      <div className={EDITION.colonne}>{children}</div>
+    <div className={enColonne ? EDITION.corpsEnColonne : EDITION.corps}>
+      <div className={enColonne ? EDITION.colonneEnColonne : EDITION.colonne}>{props.children}</div>
     </div>
   );
 }
@@ -46,6 +52,8 @@ interface ProprietesZoneDEdition {
    * AC28). Absente : aucune région.
    */
   readonly annonce?: string | undefined;
+  /** Vrai : la zone s'étire avec le corps de page en colonne (F-040-AC1). */
+  readonly enColonne?: boolean | undefined;
 }
 
 /** Repère de position de la barre de blocs : ni cadre, ni surface propre (F-003-AC37). */
@@ -53,7 +61,7 @@ export function ZoneDEdition(props: ProprietesZoneDEdition): ReactElement {
   return (
     <div
       ref={props.ref}
-      className={EDITION.zone}
+      className={props.enColonne === true ? EDITION.zoneEnColonne : EDITION.zone}
       onFocus={props.surFocus}
       onBlur={props.surPerteDeFocus}
       onKeyDown={props.surTouche}
@@ -90,6 +98,14 @@ export interface FinDePageAffichee {
   readonly surActivation: () => void;
 }
 
+// Hors de la vue de l'éditeur, la zone n'a pas la garde de `depot.ts` : un fichier lâché dessus
+// n'ouvrirait pas la page dans le navigateur (F-006). Un autre geste n'est pas touché.
+function refuserUnFichier(evenement: DragEvent<HTMLElement>): void {
+  if (Array.from(evenement.dataTransfer.types).includes("Files")) {
+    evenement.preventDefault();
+  }
+}
+
 /**
  * Zone de fin de page (F-040-AC1 à AC3) : sous la zone de saisie, hors du contenu, étirée jusqu'au
  * bas de la zone principale ; masquée aux technologies d'assistance et non focalisable. Un clic ou
@@ -104,6 +120,8 @@ function ZoneDeFinDePage(props: FinDePageAffichee): ReactElement {
       data-fin-de-page=""
       className={EDITION.finDePage}
       onMouseDown={(evenement) => evenement.preventDefault()}
+      onDragOver={refuserUnFichier}
+      onDrop={refuserUnFichier}
       onClick={props.surActivation}
     >
       {props.ligne && <div data-ligne-de-fin="" className={EDITION.ligneDeFin} />}

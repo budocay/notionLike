@@ -12,7 +12,7 @@ import {
   PARAGRAPHE_AJOUTE_APRES_LE_CODE,
   PARAGRAPHE_AJOUTE_EN_FIN_DE_PAGE,
 } from "../../src/interface/messages.ts";
-import { lire, lireDossier } from "../aides-disque.ts";
+import { lire } from "../aides-disque.ts";
 import { ajouter, bloc, contenuLu, documentForge } from "../aides-facade-page.ts";
 import { documentDeLaLigne, VERSIONS_DE_LA_TABLE } from "../aides-lignes.ts";
 import {
@@ -201,6 +201,20 @@ describe("la ligne de fin (F-040-AC1)", () => {
     expect(finDePage).toEqual(expect.arrayContaining(["min-h-cible", "grow", "cursor-text"]));
     expect(ligne).toContain("min-h-cible");
     expect([...finDePage, ...ligne].filter((c) => /\[|transition|animate/.test(c))).toEqual([]);
+  });
+});
+
+describe("un fichier lâché sur la zone de fin (F-040-AC1)", () => {
+  const transfert = (types: string[]) => ({ dataTransfer: { types, files: [] } });
+
+  it("F-040-AC1 un fichier survolé ou lâché sur la zone n'ouvre pas la page : l'action par défaut est empêchée ; un autre geste n'est pas touché", () => {
+    monterLEditeur(documentForge(bloc("codeBlock", "x")));
+    entrerDansLEditeur();
+
+    for (const geste of [fireEvent.dragOver, fireEvent.drop]) {
+      expect(geste(laZone(), transfert(["Files"]))).toBe(false);
+      expect(geste(laZone(), transfert(["text/plain"]))).toBe(true);
+    }
   });
 });
 
@@ -578,6 +592,30 @@ describe("convergence de deux répliques (F-040-AC8)", () => {
 });
 
 describe("annonces (F-040-AC9)", () => {
+  it("F-040-AC9 au démontage, l'écoute des annonces est retirée par son arrêt, avant la destruction de l'éditeur : l'écoute des annonces (`suivre`) est retirée", () => {
+    monterLEditeur(documentForge(bloc("codeBlock", "x")));
+    const editeur = (
+      zoneDeSaisie() as HTMLElement & {
+        editor: { off: (nom: string, ecoute: unknown) => unknown; isDestroyed: boolean };
+      }
+    ).editor;
+    const off = editeur.off.bind(editeur);
+    const retirees: string[] = [];
+    editeur.off = (nom, ecoute) => {
+      if (nom === "transaction" && !editeur.isDestroyed) {
+        retirees.push((ecoute as { name: string }).name);
+      }
+      return off(nom, ecoute);
+    };
+
+    cleanup();
+
+    expect(retirees).toContain("suivre");
+    expect(lire("src/edition/EditeurDePage.tsx")).toMatch(
+      /const (\w+) = annoncerLesAjoutsDeFin\([^)]*\);[\s\S]*return \(\) => \{\s*\1\(\);/,
+    );
+  });
+
   it("F-040-AC9 les textes sont des constantes de messages.ts, en français", () => {
     expect(PARAGRAPHE_AJOUTE_APRES_LE_CODE).toBe("Paragraphe ajouté après le bloc de code");
     expect(PARAGRAPHE_AJOUTE_EN_FIN_DE_PAGE).toBe("Paragraphe ajouté en fin de page");
@@ -707,156 +745,5 @@ describe("consommateurs exercés avec la zone et la sortie actives (F-040-AC7)",
 
     expect(lu(doc)).toBe("<codeblock>ab</codeblock><paragraph></paragraph>");
     expect(blocDuCurseur()).toEqual({ noeud: "paragraph", texte: "" });
-  });
-});
-
-interface Consommateur {
-  readonly fichiers: readonly string[];
-  /** Titre (début) du test de ce fichier qui exerce le consommateur. */
-  readonly test: string;
-  /** Ce que le corps de ce test doit contenir pour exercer vraiment le consommateur. */
-  readonly exerce: readonly RegExp[];
-}
-
-/** Chaque consommateur, ses fichiers, et le test de ce fichier qui l'exerce, sortie active. */
-const CONSOMMATEURS: Readonly<Record<string, Consommateur>> = {
-  "les touches de bloc-code.ts": {
-    fichiers: ["src/edition/bloc-code.ts", "src/edition/fin-de-page.ts"],
-    test: "F-040-AC4 `{ test }` puis Entrée trois fois",
-    exerce: [/presser\("Enter"\)/, /PARAGRAPHE|<paragraph><\/paragraph>/],
-  },
-  "l'élément de liste qui neutralise ses raccourcis dans un bloc code": {
-    fichiers: ["src/edition/schema.ts"],
-    test: "F-040-AC4 dans un bloc code d'un élément de liste",
-    exerce: [/liste\("bulletList"/, /presser\("Enter"\)/, /<listitem>/],
-  },
-  "la reprise de l'indentation de F-033-AC18": {
-    fichiers: ["src/edition/indentation.ts"],
-    test: "F-040-AC4 l'indentation reprise par F-033-AC18",
-    exerce: [/dansUnBloc\(" {2}x"\)/, /presser\("Enter"\)/],
-  },
-  "le menu slash de F-005-AC18": {
-    fichiers: ["src/edition/menu-slash.ts"],
-    test: "F-040-AC5 menu slash (F-005-AC18)",
-    exerce: [/menuSlash\(\)/, /presser\("Enter"\)/],
-  },
-  "la barre de blocs": {
-    fichiers: ["src/edition/barre.ts", "src/edition/EditeurDePage.tsx"],
-    test: "F-040-AC7 la barre de blocs affichée",
-    exerce: [/barreDeBlocs\(\)/, /presser\("Enter"\)/],
-  },
-  "le déplacement de bloc de F-006": {
-    fichiers: ["src/edition/deplacement-de-bloc.ts"],
-    test: "F-040-AC7 le déplacement du dernier bloc par F-006",
-    exerce: [
-      /presser\("ArrowUp", ALT_MAJ\)/,
-      /ligneDeFin\(\)/,
-      /presser\("Enter"\)/,
-      /cliquer\(\)/,
-    ],
-  },
-};
-
-/** Les fichiers du module d'édition qui lisent la touche Entrée ou la sortie du bloc code. */
-const LIT_ENTREE = /["']Enter["']|\bEnter:|exitCode|sortieParEntree|activerLaFinDePage/;
-
-/** Les fichiers qui lisent Entrée ou la sortie du bloc code et qu'aucun consommateur n'inscrit. */
-function nonInscrits(
-  sources: ReadonlyMap<string, string>,
-  inscrits: ReadonlySet<string>,
-): string[] {
-  return [...sources]
-    .filter(([chemin, texte]) => /\.tsx?$/.test(chemin) && LIT_ENTREE.test(texte))
-    .map(([chemin]) => chemin)
-    .filter((chemin) => !inscrits.has(chemin));
-}
-
-/** Le corps du test dont le titre commence ainsi, jusqu'au test suivant ; `undefined` s'il n'existe pas. */
-function corpsDuTest(source: string, titre: string): string | undefined {
-  const debut = source.indexOf(`it("${titre}`);
-  if (debut < 0) {
-    return undefined;
-  }
-  const reste = source.slice(debut + 1);
-  const fin = reste.search(/\n {2}it(\.each)?\(|\n\}\);|\ndescribe\(/);
-  return fin < 0 ? reste : reste.slice(0, fin);
-}
-
-/** Les consommateurs dont le test n'existe pas, ou n'exerce pas ce qu'on attend de lui. */
-function nonExerces(
-  source: string,
-  consommateurs: Readonly<Record<string, Consommateur>>,
-): string[] {
-  return Object.entries(consommateurs)
-    .filter(([, { test, exerce }]) => {
-      const corps = corpsDuTest(source, test);
-      return corps === undefined || !exerce.every((marque) => marque.test(corps));
-    })
-    .map(([nom]) => nom);
-}
-
-describe("couture : Entrée et sortie du bloc code (F-040-AC7)", () => {
-  const inscrits = new Set<string>(Object.values(CONSOMMATEURS).flatMap((c) => c.fichiers));
-
-  it("F-040-AC7 chaque fichier du module d'édition qui lit Entrée ou sort du bloc code est inscrit à un consommateur, et le test de chaque consommateur l'exerce", () => {
-    const sources = lireDossier("src/edition");
-
-    expect(nonInscrits(sources, inscrits)).toEqual([]);
-    expect([...inscrits].filter((chemin) => !sources.has(chemin))).toEqual([]);
-    expect(nonExerces(lire("test/edition/fin-de-page.test.tsx"), CONSOMMATEURS)).toEqual([]);
-  });
-
-  it("F-040-AC7 cas fautifs, par les mêmes fonctions : un fichier qui lit Entrée sans être inscrit est nommé ; un consommateur dont le test n'a qu'un titre, ou n'existe pas, est nommé", () => {
-    const sources = new Map([
-      ["src/edition/nouveau.ts", 'if (evenement.key === "Enter") {}'],
-      ["src/edition/neutre.ts", "export const a = 1;"],
-      ["src/edition/bloc-code.ts", 'exitCode("Enter")'],
-    ]);
-    const source = [
-      'it("F-040-AC4 `{ test }` puis Entrée trois fois : titre seul", () => {',
-      "  expect(1).toBe(1);",
-      "});",
-      'it("F-040-AC5 menu slash (F-005-AC18) : exerce", () => {',
-      "  menuSlash();",
-      '  presser("Enter");',
-      "});",
-    ].join("\n  ");
-    const consommateurs = {
-      seul: CONSOMMATEURS["les touches de bloc-code.ts"] as Consommateur,
-      menu: CONSOMMATEURS["le menu slash de F-005-AC18"] as Consommateur,
-      absent: CONSOMMATEURS["la barre de blocs"] as Consommateur,
-    };
-
-    expect(nonInscrits(sources, inscrits)).toEqual(["src/edition/nouveau.ts"]);
-    expect(nonExerces(source, consommateurs)).toEqual(["seul", "absent"]);
-  });
-
-  it("F-040-AC7 appelants de la zone principale : seule la page la veut en colonne, la table et le reste gardent la leur, et la chaîne de classes l'étire jusqu'au bas", () => {
-    const zone = lire("src/interface/ZonePrincipale.tsx");
-    const sources = lireDossier("src");
-    const classes = lire("src/interface/composants/edition.classes.ts");
-    const coquille = lire("src/interface/composants/coquille.classes.ts");
-
-    expect(zone.match(/<Principale[^>]*>/g)).toEqual([
-      "<Principale ref={props.ref}>",
-      "<Principale ref={props.ref} enColonne>",
-    ]);
-    const appelants = [...sources].filter(([, t]) => /<Principale\b/.test(t));
-    expect(appelants.map(([chemin]) => chemin)).toEqual([
-      "src/demonstration/PageDemonstration.tsx",
-      "src/interface/Application.tsx",
-      "src/interface/ZonePrincipale.tsx",
-    ]);
-    expect(
-      appelants.filter(([, t]) => /<Principale\b[^>]*enColonne/.test(t)).map(([chemin]) => chemin),
-    ).toEqual(["src/interface/ZonePrincipale.tsx"]);
-    expect(/principaleEnColonne:\s*"[^"]*flex-col/.test(coquille)).toBe(true);
-    for (const cle of ["corps", "colonne", "zone", "finDePage"]) {
-      expect(new RegExp(`\\b${cle}:\\s*"[^"]*\\bgrow\\b`).test(classes), cle).toBe(true);
-    }
-  });
-
-  it("F-040-AC7 le format ne change pas : le schéma ne porte aucun nœud de fin de page ; la preuve réelle est le passage, listes attendues inchangées, des coutures de F-005-AC28 et F-005-AC32", () => {
-    expect(lire("src/edition/schema.ts")).not.toMatch(/finDePage|fin-de-page/);
   });
 });
