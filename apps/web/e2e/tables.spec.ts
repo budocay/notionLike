@@ -248,22 +248,50 @@ test("F-038-AC1 F-038-AC2 la table sans colonne, puis la colonne « zer » : le 
   await creerUneTableVide(page, "Sans titre");
   await ajouterUneColonne(page, "zer", "Texte");
   await expect(cellule(page, 1, 2)).toHaveText(/zer/);
+  const mesures: Record<string, MesureDuBouton> = {};
   for (const largeur of LARGEURS_DE_FENETRE) {
     await page.setViewportSize({ width: largeur, height: HAUTEUR_DE_FENETRE });
-    const bouton = page.getByRole("button", { name: "Ajouter une colonne", exact: true }).first();
-    await bouton.scrollIntoViewIfNeeded();
-    const mesure = await mesurerLeBouton(page, "Ajouter une colonne");
-    // Un message par mesure : le résultat de chaque mesure est consigné dans la traçabilité.
-    expect(mesure.nombre, `${String(largeur)} px : bouton exposé`).toBeGreaterThan(0);
-    expect(mesure.desactive, `${String(largeur)} px : non désactivé`).toBe(false);
-    expect(
-      mesure.largeur > 0 && mesure.hauteur > 0,
-      `${String(largeur)} px : boîte non nulle`,
-    ).toBe(true);
-    expect(mesure.dansLaFenetre, `${String(largeur)} px : dans la fenêtre`).toBe(true);
-    expect(mesure.libre, `${String(largeur)} px : non recouvert`).toBe(true);
+    // Constat sans rien faire défiler : la condition à constater n'est pas forcée.
+    mesures[`${String(largeur)} sans défilement`] = await mesurerLeBouton(
+      page,
+      "Ajouter une colonne",
+    );
+    // Consigné à part : après un défilement vers le bouton, pour distinguer « hors vue » de « caché ».
+    await page
+      .getByRole("button", { name: "Ajouter une colonne", exact: true })
+      .first()
+      .scrollIntoViewIfNeeded();
+    mesures[`${String(largeur)} après défilement`] = await mesurerLeBouton(
+      page,
+      "Ajouter une colonne",
+    );
+  }
+  // Une annotation par mesure : c'est la sortie consignée dans `MEMORY/features/F-038.md`.
+  test.info().annotations.push({ type: "mesures", description: JSON.stringify(mesures) });
+  for (const largeur of LARGEURS_DE_FENETRE) {
+    constaterLeBouton(
+      mesures[`${String(largeur)} sans défilement`] ?? AUCUNE_MESURE,
+      `${String(largeur)} px`,
+    );
   }
 });
+
+const AUCUNE_MESURE: MesureDuBouton = {
+  nombre: 0,
+  desactive: true,
+  largeur: 0,
+  hauteur: 0,
+  dansLaFenetre: false,
+  libre: false,
+};
+
+function constaterLeBouton(mesure: MesureDuBouton, lieu: string): void {
+  expect.soft(mesure.nombre, `${lieu} : bouton exposé`).toBeGreaterThan(0);
+  expect.soft(mesure.desactive, `${lieu} : non désactivé`).toBe(false);
+  expect.soft(mesure.largeur > 0 && mesure.hauteur > 0, `${lieu} : boîte non nulle`).toBe(true);
+  expect.soft(mesure.dansLaFenetre, `${lieu} : dans la fenêtre`).toBe(true);
+  expect.soft(mesure.libre, `${lieu} : non recouvert`).toBe(true);
+}
 
 const NOM_DU_PLUS = "Ajouter une colonne à droite";
 
@@ -367,16 +395,39 @@ for (const colonnes of [3, 12]) {
   }
 }
 
-test("F-038-AC5 le « + » mesure au moins 44 pixels à 360 avec un pointeur imprécis, et au moins 24 de large sinon", async ({
+/** Hauteur d'un bouton-icone compact (jeton `--spacing-bouton-icone`, 1,5 rem, F-004-AC43). */
+async function hauteurCompacte(page: Page): Promise<number> {
+  return page.evaluate(
+    () => 1.5 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize),
+  );
+}
+
+async function boiteDuPlus(page: Page): Promise<{ width: number; height: number }> {
+  const boite = await page.getByRole("button", { name: NOM_DU_PLUS, exact: true }).boundingBox();
+  if (boite === null) {
+    throw new Error("Le « + » n'est pas affiché.");
+  }
+  return boite;
+}
+
+test("F-038-AC5 le « + » mesure 44 pixels sous le seuil étroit (pointeur fin ou non) et avec un pointeur imprécis, la hauteur compacte de F-004-AC43 (24 pixels, 24 de large au moins) sinon", async ({
   browser,
   baseURL,
   page,
 }) => {
+  // 1280, pointeur fin : compact.
   await creerUneTableDeColonnes(page, 2);
-  const compact = await page.getByRole("button", { name: NOM_DU_PLUS, exact: true }).boundingBox();
-  expect(compact?.width ?? 0).toBeGreaterThanOrEqual(24);
-  expect(compact?.height ?? 0).toBeLessThanOrEqual(32);
+  const compact = await boiteDuPlus(page);
+  expect(compact.width).toBeGreaterThanOrEqual(24);
+  expect(Math.abs(compact.height - (await hauteurCompacte(page)))).toBeLessThan(0.5);
 
+  // 360, pointeur fin : au moins 44.
+  await page.setViewportSize({ width: 360, height: HAUTEUR_DE_FENETRE });
+  const etroit = await boiteDuPlus(page);
+  expect(etroit.width, "360 px, pointeur fin : largeur").toBeGreaterThanOrEqual(44);
+  expect(etroit.height, "360 px, pointeur fin : hauteur").toBeGreaterThanOrEqual(44);
+
+  // Pointeur imprécis, à 360 comme à 1280 : au moins 44.
   const contexte = await browser.newContext({
     ...(baseURL === undefined ? {} : { baseURL }),
     hasTouch: true,
@@ -384,11 +435,61 @@ test("F-038-AC5 le « + » mesure au moins 44 pixels à 360 avec un pointeur imp
     viewport: { width: LARGEURS_DE_FENETRE[0], height: HAUTEUR_DE_FENETRE },
   });
   const tactile = await contexte.newPage();
-  await creerUneTableDeColonnes(tactile, 2, 360);
+  await creerUneTableDeColonnes(tactile, 2, 1280);
   expect(await tactile.evaluate(() => window.matchMedia("(pointer: coarse)").matches)).toBe(true);
-  const grand = await tactile.getByRole("button", { name: NOM_DU_PLUS, exact: true }).boundingBox();
-  expect(grand?.width ?? 0).toBeGreaterThanOrEqual(44);
-  expect(grand?.height ?? 0).toBeGreaterThanOrEqual(44);
+  for (const largeur of LARGEURS_DE_FENETRE) {
+    await tactile.setViewportSize({ width: largeur, height: HAUTEUR_DE_FENETRE });
+    const grand = await boiteDuPlus(tactile);
+    expect(
+      grand.width,
+      `${String(largeur)} px, pointeur imprécis : largeur`,
+    ).toBeGreaterThanOrEqual(44);
+    expect(
+      grand.height,
+      `${String(largeur)} px, pointeur imprécis : hauteur`,
+    ).toBeGreaterThanOrEqual(44);
+  }
+  await contexte.close();
+});
+
+test("F-038-AC4 F-038-AC5 avec un pointeur imprécis, le « + » de 44 pixels reste aligné à 1 pixel sur la rangée d'en-têtes et, au bout du défilement, ne recouvre aucune cellule du corps", async ({
+  browser,
+  baseURL,
+}) => {
+  const contexte = await browser.newContext({
+    ...(baseURL === undefined ? {} : { baseURL }),
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: LARGEURS_DE_FENETRE[0], height: HAUTEUR_DE_FENETRE },
+  });
+  const tactile = await contexte.newPage();
+  await creerUneTableDeColonnes(tactile, 12, 1280);
+  await tactile.getByRole("button", { name: "Nouvelle ligne", exact: true }).first().click();
+  await expect(grille(tactile).getByRole("gridcell").first()).toBeVisible();
+  for (const largeur of LARGEURS_DE_FENETRE) {
+    await tactile.setViewportSize({ width: largeur, height: HAUTEUR_DE_FENETRE });
+    await defilerLaGrille(tactile, true);
+    const { plus, dernier } = await positionDuPlus(tactile);
+    expect(plus.height).toBeGreaterThanOrEqual(44);
+    expect(
+      Math.abs(plus.y + plus.height / 2 - (dernier.y + dernier.height / 2)),
+      `${String(largeur)} px : aligné à 1 pixel`,
+    ).toBeLessThanOrEqual(1);
+    const recouvertes = await grille(tactile)
+      .getByRole("gridcell")
+      .evaluateAll((cellules, boite) => {
+        return cellules.filter((une) => {
+          const c = une.getBoundingClientRect();
+          return (
+            c.left < boite.x + boite.width &&
+            c.right > boite.x &&
+            c.top < boite.y + boite.height &&
+            c.bottom > boite.y
+          );
+        }).length;
+      }, plus);
+    expect(recouvertes, `${String(largeur)} px : cellules du corps recouvertes`).toBe(0);
+  }
   await contexte.close();
 });
 
@@ -417,6 +518,22 @@ test("F-038-AC7 F-038-AC8 avec 12 colonnes, la 13e ajoutée par le « + » est f
   expect(dernier.x + dernier.width, "entièrement visible, à gauche du « + »").toBeLessThanOrEqual(
     Math.min(fenetre.largeur, boitePlus.x + 1),
   );
+
+  // Focus amené par le clavier, grille à gauche : la réserve à droite garde l'en-tête hors du « + ».
+  // Le dernier en-tête dépasse d'un tiers à droite : le focus l'amène en vue au plus près.
+  await grille(page)
+    .locator("> div")
+    .evaluate((zone) => {
+      zone.scrollLeft = zone.scrollWidth - zone.clientWidth - 100;
+    });
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await enTete.focus();
+  const amene = await positionDuPlus(page);
+  expect(
+    amene.dernier.x + amene.dernier.width,
+    "en-tête amené en vue, à gauche du « + »",
+  ).toBeLessThanOrEqual(amene.plus.x + 1);
+  expect(amene.dernier.x).toBeGreaterThanOrEqual(0);
 
   await page.keyboard.press("Tab");
   await expect(plus).toBeFocused();

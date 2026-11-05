@@ -120,7 +120,6 @@ interface ProprietesGrille {
 
 /** Place gardée à droite des en-têtes : le dernier est amené en vue à gauche du « + » collé au bord. */
 const RESERVE_DU_PLUS = 44;
-const RESERVE_NULLE = 0;
 
 interface ProprietesAjoutDeColonne {
   /** Nom accessible du bouton ; son pictogramme est masqué aux technologies d'assistance. */
@@ -132,47 +131,68 @@ interface ProprietesAjoutDeColonne {
 }
 
 // Le « + » est posé sur la rangée d'en-têtes, juste après la dernière colonne ; la grille défilant, il
-// reste collé au bord droit de la zone visible (H2). Le vide qui le précède a la largeur des colonnes,
-// recule du défilement (marge négative) et rétrécit quand la place manque : aucune mesure, une seule
-// marge posée au défilement.
+// reste collé au bord droit de la zone visible (H2). Le vide qui le précède a la largeur des colonnes
+// et rétrécit quand la place manque. La piste qui les porte s'élargit du défilement et recule d'autant
+// (`width` et `transform`, posés au défilement sans rendu) : le « + » suit la dernière colonne, borné au
+// bord droit. Aucune mesure.
 function AjoutDeColonne(
   props: ProprietesAjoutDeColonne & {
     readonly apres: number;
-    readonly refVide: Ref<HTMLSpanElement>;
+    readonly refPiste: Ref<HTMLDivElement>;
   },
 ) {
   const idRaison = useId();
   return (
     <div className={TABLE.ajout} style={{ height: props.hauteur }}>
-      <span
-        ref={props.refVide}
-        aria-hidden="true"
-        className={TABLE.ajoutVide}
-        style={{ width: props.apres }}
-      />
-      <div className={TABLE.ajoutBouton}>
-        <BoutonIcone
-          nom={props.nom}
-          pictogramme="plus"
-          lieu="barre"
-          disabled={props.raison !== undefined}
-          aria-describedby={props.raison === undefined ? undefined : idRaison}
-          onClick={props.surActivation}
-        />
-        {props.raison !== undefined && (
-          <span id={idRaison} className={TABLE.annonce}>
-            {props.raison}
-          </span>
-        )}
+      <div ref={props.refPiste} className={TABLE.ajoutPiste}>
+        <span aria-hidden="true" className={TABLE.ajoutVide} style={{ width: props.apres }} />
+        <div className={TABLE.ajoutBouton}>
+          <BoutonIcone
+            nom={props.nom}
+            pictogramme="plus"
+            lieu="barre"
+            disabled={props.raison !== undefined}
+            aria-describedby={props.raison === undefined ? undefined : idRaison}
+            onClick={props.surActivation}
+          />
+          {props.raison !== undefined && (
+            <span id={idRaison} className={TABLE.annonce}>
+              {props.raison}
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
+// La piste du « + » s'élargit de ce dont la grille a défilé et recule d'autant : sans rendu.
+function suivreLeDefilement(piste: HTMLDivElement | null, decalage: number): void {
+  if (piste !== null) {
+    piste.style.width = `calc(100% + ${String(decalage)}px)`;
+    piste.style.transform = `translateX(${String(-decalage)}px)`;
+  }
+}
+
+// Le focus amène un en-tête en vue au plus près, donc contre le bord droit de la zone, où le « + »
+// collé le recouvrirait : la zone défile de ce qu'il faut pour lui garder la place du « + » (F-038-AC7).
+function degagerDuPlus(evenement: FocusEvent<HTMLDivElement>): void {
+  const zone = evenement.currentTarget.firstElementChild;
+  if (!(zone instanceof HTMLElement) || !(evenement.target instanceof HTMLElement)) {
+    return;
+  }
+  const bord = zone.getBoundingClientRect();
+  const cible = evenement.target.getBoundingClientRect();
+  // Jamais au point de sortir la cible par la gauche.
+  const decalage = Math.min(cible.right - (bord.right - RESERVE_DU_PLUS), cible.left - bord.left);
+  if (decalage > 0) {
+    zone.scrollLeft += decalage;
+  }
+}
+
 export function Grille(props: ProprietesGrille): ReactElement {
-  const vide = useRef<HTMLSpanElement>(null);
-  const largeurDesEnTetes =
-    props.largeur + (props.ajout === undefined ? RESERVE_NULLE : RESERVE_DU_PLUS);
+  const piste = useRef<HTMLDivElement>(null);
+  const reserve = props.ajout === undefined ? 0 : RESERVE_DU_PLUS;
   return (
     <div ref={props.refCadre} className={TABLE.cadre}>
       <div
@@ -182,21 +202,23 @@ export function Grille(props: ProprietesGrille): ReactElement {
         aria-colcount={props.nombreDeColonnes}
         className={TABLE.grille}
         onKeyDown={props.surTouche}
-        onFocusCapture={props.surFocus}
+        onFocusCapture={(evenement) => {
+          props.surFocus(evenement);
+          if (props.ajout !== undefined) {
+            degagerDuPlus(evenement);
+          }
+        }}
       >
         <div
           ref={props.refDefilement}
           className={TABLE.defilement}
           style={{ height: props.hauteurDeLaZone }}
           onScroll={(evenement) => {
-            // Le vide qui précède le « + » recule de ce dont la grille a défilé : sans rendu.
-            if (vide.current !== null) {
-              vide.current.style.marginLeft = `${String(-evenement.currentTarget.scrollLeft)}px`;
-            }
+            suivreLeDefilement(piste.current, evenement.currentTarget.scrollLeft);
             props.surDefilement(evenement);
           }}
         >
-          <div role="rowgroup" className={TABLE.enTetes} style={{ width: largeurDesEnTetes }}>
+          <div role="rowgroup" className={TABLE.enTetes} style={{ width: props.largeur + reserve }}>
             {props.enTetes}
           </div>
           <div
@@ -209,7 +231,7 @@ export function Grille(props: ProprietesGrille): ReactElement {
         </div>
       </div>
       {props.ajout !== undefined && (
-        <AjoutDeColonne {...props.ajout} apres={props.largeur} refVide={vide} />
+        <AjoutDeColonne {...props.ajout} apres={props.largeur} refPiste={piste} />
       )}
       {props.flottante}
     </div>

@@ -34,7 +34,8 @@ export const TABLE = {
   corps: "relative",
   // « + » d'ajout de colonne (F-038) : posé sur la rangée d'en-têtes, hors de la grille, sans voiler
   // les en-têtes hors de sa propre boîte.
-  ajout: "pointer-events-none sur-les-en-tetes flex items-center plan-menu",
+  ajout: "pointer-events-none sur-les-en-tetes plan-menu",
+  ajoutPiste: "flex h-full items-center",
   ajoutVide: "min-w-nul",
   ajoutBouton: "pointer-events-auto flex flex-none rounded-petit bg-surface-relief",
   rangee: "absolute left-nul top-nul flex text-interface text-texte-principal filet-bas",
