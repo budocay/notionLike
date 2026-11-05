@@ -1,6 +1,6 @@
 # ROADMAP — notionLike
 
-Dernière mise à jour : 2026-11-02
+Dernière mise à jour : 2026-11-05
 
 Source du besoin : `.agents/fiche.yaml`. Trente-trois features ont une spec (`specs/F-001.md` à `specs/F-033.md`) ; toutes portent `Statut : validée` au 2026-10-23 (relu à leur ligne `Statut :` ; F-032 revalidée par le dev le 2026-10-21, `78ce6bc`). Vingt-deux sont terminées et fusionnées dans `main` (section « Terminé »), dont F-006 (`c58fd89`), F-005 (`57f01aa`), F-033 (`99460ef`) et F-018 (`d592ad8`) ; deux sont en cours (section « En cours ») : F-032, code livré et en revue, et F-015, conception faite et spec revalidée, code après F-032 ; neuf restent à faire. Les titres, les tiers, les agents et les dépendances de chaque ligne sont ceux de l'en-tête de sa spec. L'historique détaillé de la planification jusqu'au 2026-10-08 reste sur les branches d'archive `planification-reunie` (tête `e92f43c` côté planification) et `F-008` (`5ab0d0b`) ; celui des décisions d'ordonnancement jusqu'au 2026-10-13 se lit dans les versions précédentes de ce fichier (`git log -- ROADMAP.md`).
 
@@ -10,7 +10,7 @@ Ce que cette ROADMAP ne dit pas, et où le lire : l'état d'une feature en cours
 
 Retours du dev sur la RC1 (2026-10-30), trois features (F-040 : spec validée par le dev, commit d3a135e, code livré, en revue au tour 2 ; F-041 et F-042 : specs à écrire et à valider), à livrer l'une après l'autre dans cet ordre (elles touchent toutes le module d'édition d'`apps/web` : `Edition.tsx`, `edition.classes.ts`, `messages.ts`, `structure-edition.test.ts`, `EditeurDePage.tsx` ; F-015 intègre `main` ensuite et son propriétaire résout les conflits) :
 
-- F-040 sortie du bloc code et paragraphe final (« je ne peux rien ajouter en dessous ») : décisions du dev, les trois gestes ; elle amende F-005-AC3 (H4 de sa spec) ; paragraphe final affiché par la vue, écrit à un geste (H1 : choix de format à valider).
+- F-040 sortie du bloc code et paragraphe final (« je ne peux rien ajouter en dessous ») : décisions du dev, les trois gestes ; elle amende F-005-AC3 (H4 de sa spec) ; paragraphe final affiché par la vue, écrit à un geste (H1 tranchée : option b, une ligne de fin rendue par la vue, qui ne devient un paragraphe réel qu'à un geste ; format du document inchangé).
 - F-041 coloration du code plus riche (« pas la couleur qui devrait être présente ») : ponctuation, opérateurs, balises ; amende F-033 H5 ; thème clair non introduit (H2), détection de langage à trancher (H3).
 - F-042 précision du glisser-déposer des blocs (« pas très précise ») : mesure d'abord (AC1), puis cible par la géométrie, repère aligné, toucher ; `structurel` ; amende F-006-AC15 et AC37.
 
