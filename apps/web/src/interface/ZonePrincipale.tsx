@@ -179,7 +179,7 @@ export function ZonePrincipale(props: Proprietes): ReactElement {
   const contenu =
     selection.type === "page" && page !== undefined ? corps(selection.page.id, page, props) : null;
   return (
-    <Principale ref={props.ref}>
+    <Principale ref={props.ref} enColonne>
       {entete(props)}
       {contenu !== null && <CorpsDePage>{contenu}</CorpsDePage>}
     </Principale>

@@ -12,7 +12,6 @@ import {
   useRef,
   useState,
 } from "react";
-import type { Transaction } from "@tiptap/pm/state";
 import type * as Y from "yjs";
 
 import {
@@ -62,7 +61,7 @@ import {
   type SensDuDeplacement,
 } from "./deplacement-de-bloc.ts";
 import type { OptionsDuDepot } from "./depot.ts";
-import { activerLaFinDePage, annonceDeFin, useLigneDeFin } from "./fin-de-page.ts";
+import { activerLaFinDePage, annoncerLesAjoutsDeFin, useLigneDeFin } from "./fin-de-page.ts";
 import { type Langage, LANGAGES } from "./langages.ts";
 import type { ElementsInscrits, OptionsDesMarques } from "./marques.ts";
 import type { EtatDuMenu, OptionsDuMenu } from "./menu-slash.ts";
@@ -118,7 +117,7 @@ export interface ProprietesEditeurDePage {
 
 /** La zone de fin de page (F-040), absente en lecture seule : elle n'y est pas active (AC6). */
 function useFinDePage(editeur: Editor | null, lectureSeule: boolean): FinDePageAffichee | null {
-  const ligne = useLigneDeFin(editeur);
+  const ligne = useLigneDeFin(editeur, !lectureSeule);
   if (editeur === null || lectureSeule) {
     return null;
   }
@@ -556,13 +555,7 @@ function useEditeur(
       },
       { surChangement: surChangementDuMenu },
     );
-    const dire = ({ transaction }: { readonly transaction: Transaction }): void => {
-      const texte = annonceDeFin(transaction);
-      if (texte !== undefined) {
-        annoncer(texte);
-      }
-    };
-    cree.on("transaction", dire);
+    annoncerLesAjoutsDeFin(cree, annoncer);
     setEditeur(cree);
     return () => {
       cesserDeGarder();

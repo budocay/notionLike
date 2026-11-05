@@ -2,12 +2,13 @@
 // clic et le toucher qui y créent un seul paragraphe, Entrée trois fois en fin de bloc code, la
 // lecture seule, la convergence de deux répliques et les annonces ; jouées par l'éditeur monté
 // comme l'application le monte, document lu par `yjs` seul.
-import { act, fireEvent } from "@testing-library/react";
+import { act, cleanup, fireEvent } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 
 import {
   AIDE_DU_BLOC_CODE,
+  INVITE_DU_BLOC_VIDE,
   PARAGRAPHE_AJOUTE_APRES_LE_CODE,
   PARAGRAPHE_AJOUTE_EN_FIN_DE_PAGE,
 } from "../../src/interface/messages.ts";
@@ -19,20 +20,26 @@ import {
   barreDeBlocs,
   blocDuCurseur,
   cloreLHistorique,
-  demonterLEditeur,
   entrerDansLEditeur,
   laisserLeMenuSuivre,
   menuSlash,
+  monterDeuxRepliques,
   monterLEditeur,
   placerLeCurseurALaFinDe,
   placerLeCurseurAuDebutDe,
+  placerLeCurseurDansLeDernierBloc,
   recevoirDUneReplique,
   presser,
   presserAvecMod,
+  type Replique,
+  refuserLaSortieDuBlocCode,
   selectionnerDansLeBloc,
+  selectionnerLeBlocEntier,
   taper,
   zoneDeSaisie,
 } from "./aides-edition.tsx";
+
+const ALT_MAJ = { altKey: true, shiftKey: true } as const;
 
 const TEXTE_DE_L_AIDE =
   "Tab indente. Échap puis Tab : quitter l'éditeur. Entrée trois fois en fin de bloc : sortir du bloc.";
@@ -74,8 +81,7 @@ function regionDEtat(): string | undefined {
 }
 
 /** La séquence d'un clic de souris : pointeur, souris, clic. */
-function cliquer(): void {
-  const cible = laZone();
+function cliquer(cible: HTMLElement = laZone()): void {
   act(() => {
     fireEvent.pointerDown(cible, { pointerType: "mouse" });
     fireEvent.mouseDown(cible);
@@ -105,9 +111,7 @@ describe("la ligne de fin (F-040-AC1)", () => {
   it.each(DERNIERS_BLOCS)(
     "F-040-AC1 dernier bloc : %s : la ligne de fin est sous lui, masquée aux technologies d'assistance, non focalisable, sans texte, sans écriture",
     (_nom, fabriquer) => {
-      const { doc, emises } = monterLEditeur(
-        documentForge(bloc("paragraph", "avant"), fabriquer()),
-      );
+      const { emises } = monterLEditeur(documentForge(bloc("paragraph", "avant"), fabriquer()));
       entrerDansLEditeur();
 
       const ligne = ligneDeFin();
@@ -118,7 +122,6 @@ describe("la ligne de fin (F-040-AC1)", () => {
       expect(zoneDeSaisie().contains(ligne)).toBe(false);
       expect(zoneDeSaisie().querySelector("[data-ligne-de-fin]")).toBeNull();
       expect(emises).toEqual([]);
-      expect(doc.share.size).toBeGreaterThan(0);
     },
   );
 
@@ -137,12 +140,65 @@ describe("la ligne de fin (F-040-AC1)", () => {
     expect(ligneDeFin()).not.toBeNull();
   });
 
-  it("F-040-AC1 F-040-AC11 l'habillage tient en classes de l'application : hauteur d'au moins la cible tactile, curseur de texte, jetons seuls", () => {
+  it("F-040-AC1 une frappe qui transforme le dernier bloc (`# ` puis l'inverse) fait paraître puis disparaître la ligne, sans autre écriture que la frappe", () => {
+    monterLEditeur(documentForge(bloc("paragraph", "avant"), bloc("paragraph", "")));
+    entrerDansLEditeur();
+    placerLeCurseurDansLeDernierBloc();
+    expect(ligneDeFin()).toBeNull();
+
+    taper("# ");
+    expect(blocDuCurseur().noeud).toBe("heading");
+    expect(ligneDeFin()).not.toBeNull();
+
+    presser("Backspace");
+    expect(blocDuCurseur()).toEqual({ noeud: "paragraph", texte: "# " });
+    expect(ligneDeFin()).toBeNull();
+  });
+
+  it("F-040-AC1 le déplacement du dernier bloc par F-006 (Alt+Maj+Flèche) fait suivre la ligne, en une seule mise à jour", () => {
+    const { doc, emises } = monterLEditeur(
+      documentForge(bloc("codeBlock", "x"), bloc("paragraph", "fin")),
+    );
+    entrerDansLEditeur();
+    placerLeCurseurALaFinDe("fin");
+    expect(ligneDeFin()).toBeNull();
+    const avant = emises.length;
+
+    presser("ArrowUp", ALT_MAJ);
+
+    expect(lu(doc)).toBe("<paragraph>fin</paragraph><codeblock>x</codeblock>");
+    expect(ligneDeFin()).not.toBeNull();
+    expect(emises.length - avant).toBe(1);
+  });
+
+  it("F-040-AC1 la suppression du dernier bloc fait disparaître la ligne quand l'avant-dernier est un paragraphe, et la garde quand c'est un titre", () => {
+    const { doc } = monterLEditeur(
+      documentForge(
+        bloc("paragraph", "a"),
+        bloc("heading", "t", { level: 1 }),
+        bloc("codeBlock", "x"),
+      ),
+    );
+    entrerDansLEditeur();
+    expect(ligneDeFin()).not.toBeNull();
+
+    selectionnerLeBlocEntier(2);
+    presser("Backspace");
+    expect(lu(doc)).toBe('<paragraph>a</paragraph><heading level="1">t</heading>');
+    expect(ligneDeFin()).not.toBeNull();
+
+    selectionnerLeBlocEntier(1);
+    presser("Backspace");
+    expect(lu(doc)).toBe("<paragraph>a</paragraph>");
+    expect(ligneDeFin()).toBeNull();
+  });
+
+  it("F-040-AC1 F-040-AC11 l'habillage tient en classes de l'application : hauteur d'au moins la cible tactile, étirement jusqu'au bas, curseur de texte, jetons seuls", () => {
     const classes = lire("src/interface/composants/edition.classes.ts");
     const finDePage = /finDePage:\s*"([^"]*)"/.exec(classes)?.[1]?.split(/\s+/) ?? [];
     const ligne = /ligneDeFin:\s*"([^"]*)"/.exec(classes)?.[1]?.split(/\s+/) ?? [];
 
-    expect(finDePage).toEqual(expect.arrayContaining(["min-h-cible", "cursor-text"]));
+    expect(finDePage).toEqual(expect.arrayContaining(["min-h-cible", "grow", "cursor-text"]));
     expect(ligne).toContain("min-h-cible");
     expect([...finDePage, ...ligne].filter((c) => /\[|transition|animate/.test(c))).toEqual([]);
   });
@@ -150,7 +206,7 @@ describe("la ligne de fin (F-040-AC1)", () => {
 
 describe("clic ou toucher dans la zone (F-040-AC2, AC3)", () => {
   it.each(DERNIERS_BLOCS)(
-    "F-040-AC2 dernier bloc : %s : un clic ajoute un paragraphe vide après le dernier bloc de premier niveau, curseur dedans, focus à l'éditeur, une seule mise à jour",
+    "F-040-AC2 F-040-AC11 dernier bloc : %s : un clic ajoute un paragraphe vide après le dernier bloc de premier niveau, curseur dedans, focus à l'éditeur, une seule mise à jour",
     (_nom, fabriquer) => {
       const { doc, emises } = monterLEditeur(documentForge(fabriquer()));
       entrerDansLEditeur();
@@ -163,6 +219,13 @@ describe("clic ou toucher dans la zone (F-040-AC2, AC3)", () => {
       expect(emises.length - compte).toBe(1);
       expect(blocDuCurseur()).toEqual({ noeud: "paragraph", texte: "" });
       expect(document.activeElement).toBe(zoneDeSaisie());
+      // F-040-AC11 : le paragraphe créé affiche l'invite habituelle du bloc vide, et rien de plus.
+      expect(
+        [...zoneDeSaisie().querySelectorAll("[data-invite]")].map((b) => [
+          b.tagName,
+          b.getAttribute("data-invite"),
+        ]),
+      ).toEqual([["P", INVITE_DU_BLOC_VIDE]]);
       taper("suite");
       expect(lu(doc)).toBe(`${avant}<paragraph>suite</paragraph>`);
     },
@@ -293,6 +356,18 @@ describe("Entrée trois fois en fin de bloc code (F-040-AC4, AC5)", () => {
     expect(blocDuCurseur()).toEqual({ noeud: "paragraph", texte: "" });
   });
 
+  it("F-040-AC4 si la sortie est impossible à cet endroit, rien n'est envoyé par la sortie : Entrée garde le saut de ligne de F-033-AC18, en une seule écriture au bon endroit", () => {
+    const { doc, emises } = dansUnBloc("ab\n\n");
+    refuserLaSortieDuBlocCode();
+    const avant = emises.length;
+
+    presser("Enter");
+
+    expect(lu(doc)).toBe("<codeblock>ab\n\n\n</codeblock>");
+    expect(emises.length - avant).toBe(1);
+    expect(blocDuCurseur()).toEqual({ noeud: "codeBlock", texte: "ab\n\n\n" });
+  });
+
   it("F-040-AC5 `a` + Entrée + Entrée : les deux sauts restent dans le bloc, aucun bloc créé ; une seule ligne vide finale ou aucune : Entrée insère un saut de ligne", () => {
     const { doc } = dansUnBloc("a");
 
@@ -330,7 +405,7 @@ describe("Entrée trois fois en fin de bloc code (F-040-AC4, AC5)", () => {
     expect(lu(doc)).toBe("<codeblock>ab\n</codeblock>");
   });
 
-  it("F-040-AC5 le menu slash ne s'ouvre pas dans un bloc code : Entrée n'y choisit rien, et la sortie reste celle du texte", async () => {
+  it("F-040-AC5 menu slash (F-005-AC18) : il ne s'ouvre jamais dans un bloc code, où seule la sortie par Entrée existe ; les trois Entrée y sortent donc du bloc sans que le menu intervienne", async () => {
     const { doc } = dansUnBloc("/");
     await laisserLeMenuSuivre();
     expect(menuSlash()).toBeNull();
@@ -340,19 +415,6 @@ describe("Entrée trois fois en fin de bloc code (F-040-AC4, AC5)", () => {
     presser("Enter");
 
     expect(lu(doc)).toBe("<codeblock>/</codeblock><paragraph></paragraph>");
-  });
-
-  it("F-040-AC5 menu slash ouvert dans un paragraphe : Entrée choisit la commande, rien n'est ajouté du fait de la sortie", async () => {
-    const { doc } = monterLEditeur(documentForge(bloc("paragraph", "")));
-    entrerDansLEditeur();
-    taper("/zzz");
-    await laisserLeMenuSuivre();
-    expect(menuSlash()).not.toBeNull();
-
-    presser("Enter");
-    await laisserLeMenuSuivre();
-
-    expect(lu(doc)).toBe("<paragraph>/zzz</paragraph>");
   });
 
   it("F-040-AC5 composition en cours : Entrée n'est prise ni pour sortir ni pour insérer", () => {
@@ -421,61 +483,96 @@ describe("lecture seule et aucune écriture sans geste (F-040-AC6)", () => {
 });
 
 describe("convergence de deux répliques (F-040-AC8)", () => {
-  /** Deux répliques d'un même départ ; chacune, par son éditeur, fait `geste` ; échange dans les deux ordres. */
-  function converger(depart: Y.Doc, geste: () => void): readonly Y.Doc[] {
+  const DISTANT = "mise-a-jour-de-l-autre";
+
+  /**
+   * Deux documents du même départ, reliés chacun à un éditeur vivant ; chaque réplique fait `geste`
+   * de son côté, puis chacune reçoit la mise à jour de l'autre, dans l'ordre donné. Rend ce qui est
+   * nécessaire pour lire les deux côtés et compter les écritures locales de chacun.
+   */
+  function converger(depart: Y.Doc, geste: (replique: Replique) => void, ordre: "a" | "b") {
     const commun = Y.encodeStateAsUpdate(depart);
-    const vecteur = Y.encodeStateVector(depart);
-    const modifiee = (identifiant: number): Uint8Array => {
-      const doc = new Y.Doc();
-      doc.clientID = identifiant;
+    const docs = [new Y.Doc(), new Y.Doc()] as const;
+    docs.forEach((doc, rang) => {
+      doc.clientID = rang + 1;
       Y.applyUpdate(doc, commun);
-      monterLEditeur(doc);
-      entrerDansLEditeur();
-      geste();
-      demonterLEditeur();
-      return Y.encodeStateAsUpdate(doc, vecteur);
-    };
-    const [deA, deB] = [modifiee(1), modifiee(2)];
-    return [
-      [deA, deB],
-      [deB, deA],
-    ].map((ordre, rang) => {
-      const doc = new Y.Doc();
-      doc.clientID = 10 + rang;
-      [commun, ...ordre].forEach((miseAJour) => Y.applyUpdate(doc, miseAJour));
-      return doc;
     });
+    const ecrites: Uint8Array[][] = [[], []];
+    docs.forEach((doc, rang) =>
+      doc.on("update", (miseAJour: Uint8Array, origine: unknown) => {
+        if (origine !== DISTANT) {
+          ecrites[rang]?.push(miseAJour);
+        }
+      }),
+    );
+    const repliques = monterDeuxRepliques(docs[0], docs[1]);
+    const apresLeMontage = ecrites.map((e) => e.length);
+
+    repliques.forEach(geste);
+    const apresLesGestes = ecrites.map((e) => e.length);
+    const [deA, deB] = ecrites.map((e) => e[0] as Uint8Array);
+    const livraisons: readonly (readonly [Y.Doc, Uint8Array])[] =
+      ordre === "a"
+        ? [
+            [docs[1], deA as Uint8Array],
+            [docs[0], deB as Uint8Array],
+          ]
+        : [
+            [docs[0], deB as Uint8Array],
+            [docs[1], deA as Uint8Array],
+          ];
+    livraisons.forEach(([doc, miseAJour]) => act(() => Y.applyUpdate(doc, miseAJour, DISTANT)));
+
+    return {
+      docs,
+      repliques,
+      apresLeMontage,
+      apresLesGestes,
+      apresLaConvergence: ecrites.map((e) => e.length),
+    };
   }
 
   it.each([
     [
       "le clic dans la zone",
       () => documentForge(bloc("codeBlock", "x")),
-      () => cliquer(),
-      /^<codeblock>x<\/codeblock>(<paragraph><\/paragraph>){1,2}$/,
+      (replique: Replique) =>
+        cliquer(replique.racine.querySelector<HTMLElement>("[data-fin-de-page]") as HTMLElement),
+      "<codeblock>x</codeblock><paragraph></paragraph><paragraph></paragraph>",
     ],
     [
       "Entrée trois fois",
       () => documentForge(bloc("codeBlock", "a\n\n")),
-      () => {
-        placerLeCurseurALaFinDe("a\n\n");
+      (replique: Replique) => {
+        act(() => {
+          replique.zone.focus();
+          replique.editeur.commands.focus("end");
+        });
         presser("Enter");
       },
-      /^<codeblock>a<\/codeblock>(<paragraph><\/paragraph>){1,2}$/,
+      "<codeblock>a</codeblock><paragraph></paragraph><paragraph></paragraph>",
     ],
   ])(
-    "F-040-AC8 %s sur deux répliques : même contenu dans les deux ordres, aucun texte perdu, au plus deux paragraphes vides, rien n'est réécrit à la convergence, la ligne de fin est cohérente",
+    "F-040-AC8 %s sur deux répliques vivantes, dans les deux ordres : même contenu, aucun texte perdu, exactement deux paragraphes vides, aucune écriture à la convergence, ligne de fin et curseur cohérents",
     (_nom, depart, geste, attendu) => {
-      const [premier, second] = converger(depart(), geste);
+      for (const ordre of ["a", "b"] as const) {
+        const { docs, repliques, apresLeMontage, apresLesGestes, apresLaConvergence } = converger(
+          depart(),
+          geste,
+          ordre,
+        );
 
-      expect(lu(premier as Y.Doc)).toBe(lu(second as Y.Doc));
-      expect(lu(premier as Y.Doc)).toMatch(attendu);
-
-      const { emises } = monterLEditeur(premier as Y.Doc);
-      entrerDansLEditeur();
-      expect(emises).toEqual([]);
-      expect(ligneDeFin()).toBeNull();
-      expect(lu(premier as Y.Doc)).toBe(lu(second as Y.Doc));
+        expect(apresLeMontage).toEqual([0, 0]);
+        expect(apresLesGestes).toEqual([1, 1]);
+        expect(lu(docs[0])).toBe(attendu);
+        expect(lu(docs[1])).toBe(attendu);
+        expect(apresLaConvergence).toEqual(apresLesGestes);
+        for (const replique of repliques) {
+          expect(replique.racine.querySelector("[data-ligne-de-fin]")).toBeNull();
+          expect(replique.editeur.state.selection.$from.parent.type.name).toBe("paragraph");
+        }
+        cleanup();
+      }
     },
   );
 });
@@ -501,6 +598,20 @@ describe("annonces (F-040-AC9)", () => {
       expect(document.activeElement).toBe(zoneDeSaisie());
     },
   );
+
+  it("F-040-AC9 deux ajouts de suite disent le même texte : la région est remise à zéro à la modification qui les sépare, pour être relue", () => {
+    const { doc } = monterLEditeur(documentForge(bloc("codeBlock", "x")));
+    entrerDansLEditeur();
+
+    cliquer();
+    expect(regionDEtat()).toBe(PARAGRAPHE_AJOUTE_APRES_LE_CODE);
+    taper("a");
+    expect(regionDEtat()).toBe("");
+    recevoirDUneReplique(doc, (replique) => ajouter(replique, bloc("codeBlock", "z")));
+    cliquer();
+
+    expect(regionDEtat()).toBe(PARAGRAPHE_AJOUTE_APRES_LE_CODE);
+  });
 
   it("F-040-AC9 Entrée trois fois annonce « après le bloc de code » ; rien n'est annoncé quand rien n'est ajouté", () => {
     monterLEditeur(documentForge(bloc("codeBlock", "ab")));
@@ -543,67 +654,209 @@ describe("la sortie reste découvrable (F-040-AC10)", () => {
 
 // ——— Couture : appelants et consommateurs d'Entrée et de la sortie du bloc code (F-040-AC7) ———
 
-/** Chaque consommateur, ses fichiers, et le titre du test de ce fichier qui l'exerce, sortie active. */
-const CONSOMMATEURS = {
+describe("consommateurs exercés avec la zone et la sortie actives (F-040-AC7)", () => {
+  it("F-040-AC7 le déplacement du dernier bloc par F-006 (Alt+Maj+Flèche), la zone et la sortie actives : la ligne suit, la sortie et la zone écrivent chacune une seule fois, le déplacement une seule fois", () => {
+    const { doc, emises } = monterLEditeur(
+      documentForge(bloc("codeBlock", "ab\n\n"), bloc("paragraph", "p")),
+    );
+    entrerDansLEditeur();
+    placerLeCurseurALaFinDe("p");
+    expect(ligneDeFin()).toBeNull();
+    let compte = emises.length;
+
+    presser("ArrowUp", ALT_MAJ);
+    expect(lu(doc)).toBe("<paragraph>p</paragraph><codeblock>ab\n\n</codeblock>");
+    expect(ligneDeFin()).not.toBeNull();
+    expect(emises.length - compte).toBe(1);
+
+    compte = emises.length;
+    placerLeCurseurALaFinDe("ab");
+    presser("Enter");
+    expect(lu(doc)).toBe(
+      "<paragraph>p</paragraph><codeblock>ab</codeblock><paragraph></paragraph>",
+    );
+    expect(ligneDeFin()).toBeNull();
+    expect(emises.length - compte).toBe(1);
+
+    compte = emises.length;
+    presser("ArrowUp", ALT_MAJ);
+    expect(lu(doc)).toBe(
+      "<paragraph>p</paragraph><paragraph></paragraph><codeblock>ab</codeblock>",
+    );
+    expect(ligneDeFin()).not.toBeNull();
+    expect(emises.length - compte).toBe(1);
+
+    compte = emises.length;
+    cliquer();
+    expect(lu(doc)).toBe(
+      "<paragraph>p</paragraph><paragraph></paragraph><codeblock>ab</codeblock><paragraph></paragraph>",
+    );
+    expect(emises.length - compte).toBe(1);
+  });
+
+  it("F-040-AC7 la barre de blocs affichée : Entrée trois fois sort du bloc code, la barre restant celle du bloc", () => {
+    const { doc } = monterLEditeur(documentForge(bloc("codeBlock", "ab")));
+    entrerDansLEditeur();
+    placerLeCurseurALaFinDe("ab");
+    expect(barreDeBlocs()).not.toBeNull();
+
+    presser("Enter");
+    presser("Enter");
+    expect(barreDeBlocs()).not.toBeNull();
+    presser("Enter");
+
+    expect(lu(doc)).toBe("<codeblock>ab</codeblock><paragraph></paragraph>");
+    expect(blocDuCurseur()).toEqual({ noeud: "paragraph", texte: "" });
+  });
+});
+
+interface Consommateur {
+  readonly fichiers: readonly string[];
+  /** Titre (début) du test de ce fichier qui exerce le consommateur. */
+  readonly test: string;
+  /** Ce que le corps de ce test doit contenir pour exercer vraiment le consommateur. */
+  readonly exerce: readonly RegExp[];
+}
+
+/** Chaque consommateur, ses fichiers, et le test de ce fichier qui l'exerce, sortie active. */
+const CONSOMMATEURS: Readonly<Record<string, Consommateur>> = {
   "les touches de bloc-code.ts": {
     fichiers: ["src/edition/bloc-code.ts", "src/edition/fin-de-page.ts"],
     test: "F-040-AC4 `{ test }` puis Entrée trois fois",
+    exerce: [/presser\("Enter"\)/, /PARAGRAPHE|<paragraph><\/paragraph>/],
   },
   "l'élément de liste qui neutralise ses raccourcis dans un bloc code": {
     fichiers: ["src/edition/schema.ts"],
     test: "F-040-AC4 dans un bloc code d'un élément de liste",
+    exerce: [/liste\("bulletList"/, /presser\("Enter"\)/, /<listitem>/],
   },
   "la reprise de l'indentation de F-033-AC18": {
     fichiers: ["src/edition/indentation.ts"],
     test: "F-040-AC4 l'indentation reprise par F-033-AC18",
+    exerce: [/dansUnBloc\(" {2}x"\)/, /presser\("Enter"\)/],
   },
   "le menu slash de F-005-AC18": {
     fichiers: ["src/edition/menu-slash.ts"],
-    test: "F-040-AC5 le menu slash ne s'ouvre pas dans un bloc code",
+    test: "F-040-AC5 menu slash (F-005-AC18)",
+    exerce: [/menuSlash\(\)/, /presser\("Enter"\)/],
   },
   "la barre de blocs": {
     fichiers: ["src/edition/barre.ts", "src/edition/EditeurDePage.tsx"],
-    test: "F-040-AC10 curseur dans un bloc code",
+    test: "F-040-AC7 la barre de blocs affichée",
+    exerce: [/barreDeBlocs\(\)/, /presser\("Enter"\)/],
   },
   "le déplacement de bloc de F-006": {
     fichiers: ["src/edition/deplacement-de-bloc.ts"],
-    test: "F-040-AC1 la ligne disparaît quand le dernier bloc devient un paragraphe",
+    test: "F-040-AC7 le déplacement du dernier bloc par F-006",
+    exerce: [
+      /presser\("ArrowUp", ALT_MAJ\)/,
+      /ligneDeFin\(\)/,
+      /presser\("Enter"\)/,
+      /cliquer\(\)/,
+    ],
   },
-} as const;
+};
 
-/** Les fichiers de `src/edition` qui lisent la touche Entrée ou la sortie du bloc code. */
+/** Les fichiers du module d'édition qui lisent la touche Entrée ou la sortie du bloc code. */
 const LIT_ENTREE = /["']Enter["']|\bEnter:|exitCode|sortieParEntree|activerLaFinDePage/;
 
+/** Les fichiers qui lisent Entrée ou la sortie du bloc code et qu'aucun consommateur n'inscrit. */
+function nonInscrits(
+  sources: ReadonlyMap<string, string>,
+  inscrits: ReadonlySet<string>,
+): string[] {
+  return [...sources]
+    .filter(([chemin, texte]) => /\.tsx?$/.test(chemin) && LIT_ENTREE.test(texte))
+    .map(([chemin]) => chemin)
+    .filter((chemin) => !inscrits.has(chemin));
+}
+
+/** Le corps du test dont le titre commence ainsi, jusqu'au test suivant ; `undefined` s'il n'existe pas. */
+function corpsDuTest(source: string, titre: string): string | undefined {
+  const debut = source.indexOf(`it("${titre}`);
+  if (debut < 0) {
+    return undefined;
+  }
+  const reste = source.slice(debut + 1);
+  const fin = reste.search(/\n {2}it(\.each)?\(|\n\}\);|\ndescribe\(/);
+  return fin < 0 ? reste : reste.slice(0, fin);
+}
+
+/** Les consommateurs dont le test n'existe pas, ou n'exerce pas ce qu'on attend de lui. */
+function nonExerces(
+  source: string,
+  consommateurs: Readonly<Record<string, Consommateur>>,
+): string[] {
+  return Object.entries(consommateurs)
+    .filter(([, { test, exerce }]) => {
+      const corps = corpsDuTest(source, test);
+      return corps === undefined || !exerce.every((marque) => marque.test(corps));
+    })
+    .map(([nom]) => nom);
+}
+
 describe("couture : Entrée et sortie du bloc code (F-040-AC7)", () => {
-  it("F-040-AC7 chaque fichier du module d'édition qui lit Entrée ou sort du bloc code est inscrit à un consommateur, et chaque consommateur a un test de ce fichier", () => {
+  const inscrits = new Set<string>(Object.values(CONSOMMATEURS).flatMap((c) => c.fichiers));
+
+  it("F-040-AC7 chaque fichier du module d'édition qui lit Entrée ou sort du bloc code est inscrit à un consommateur, et le test de chaque consommateur l'exerce", () => {
     const sources = lireDossier("src/edition");
-    const inscrits = new Set<string>(Object.values(CONSOMMATEURS).flatMap((c) => c.fichiers));
-    const nonInscrits = [...sources]
-      .filter(([chemin, texte]) => /\.tsx?$/.test(chemin) && LIT_ENTREE.test(texte))
-      .map(([chemin]) => chemin)
-      .filter((chemin) => !inscrits.has(chemin));
-    const fichierDeTest = lire("test/edition/fin-de-page.test.tsx");
-    const sansTest = Object.values(CONSOMMATEURS)
-      .map((c) => c.test)
-      .filter(
-        (titre) => !fichierDeTest.includes(`it("${titre}`) && !fichierDeTest.includes(`"${titre}`),
-      );
 
-    expect(nonInscrits).toEqual([]);
+    expect(nonInscrits(sources, inscrits)).toEqual([]);
     expect([...inscrits].filter((chemin) => !sources.has(chemin))).toEqual([]);
-    expect(sansTest).toEqual([]);
+    expect(nonExerces(lire("test/edition/fin-de-page.test.tsx"), CONSOMMATEURS)).toEqual([]);
   });
 
-  it("F-040-AC7 cas fautif : un fichier nouveau qui lit Entrée sans être inscrit est nommé", () => {
-    const sources = new Map([["nouveau.ts", 'if (evenement.key === "Enter") {}']]);
-    const inscrits = new Set<string>(Object.values(CONSOMMATEURS).flatMap((c) => c.fichiers));
+  it("F-040-AC7 cas fautifs, par les mêmes fonctions : un fichier qui lit Entrée sans être inscrit est nommé ; un consommateur dont le test n'a qu'un titre, ou n'existe pas, est nommé", () => {
+    const sources = new Map([
+      ["src/edition/nouveau.ts", 'if (evenement.key === "Enter") {}'],
+      ["src/edition/neutre.ts", "export const a = 1;"],
+      ["src/edition/bloc-code.ts", 'exitCode("Enter")'],
+    ]);
+    const source = [
+      'it("F-040-AC4 `{ test }` puis Entrée trois fois : titre seul", () => {',
+      "  expect(1).toBe(1);",
+      "});",
+      'it("F-040-AC5 menu slash (F-005-AC18) : exerce", () => {',
+      "  menuSlash();",
+      '  presser("Enter");',
+      "});",
+    ].join("\n  ");
+    const consommateurs = {
+      seul: CONSOMMATEURS["les touches de bloc-code.ts"] as Consommateur,
+      menu: CONSOMMATEURS["le menu slash de F-005-AC18"] as Consommateur,
+      absent: CONSOMMATEURS["la barre de blocs"] as Consommateur,
+    };
 
+    expect(nonInscrits(sources, inscrits)).toEqual(["src/edition/nouveau.ts"]);
+    expect(nonExerces(source, consommateurs)).toEqual(["seul", "absent"]);
+  });
+
+  it("F-040-AC7 appelants de la zone principale : seule la page la veut en colonne, la table et le reste gardent la leur, et la chaîne de classes l'étire jusqu'au bas", () => {
+    const zone = lire("src/interface/ZonePrincipale.tsx");
+    const sources = lireDossier("src");
+    const classes = lire("src/interface/composants/edition.classes.ts");
+    const coquille = lire("src/interface/composants/coquille.classes.ts");
+
+    expect(zone.match(/<Principale[^>]*>/g)).toEqual([
+      "<Principale ref={props.ref}>",
+      "<Principale ref={props.ref} enColonne>",
+    ]);
+    const appelants = [...sources].filter(([, t]) => /<Principale\b/.test(t));
+    expect(appelants.map(([chemin]) => chemin)).toEqual([
+      "src/demonstration/PageDemonstration.tsx",
+      "src/interface/Application.tsx",
+      "src/interface/ZonePrincipale.tsx",
+    ]);
     expect(
-      [...sources].filter(([c, t]) => LIT_ENTREE.test(t) && !inscrits.has(`src/edition/${c}`)),
-    ).toHaveLength(1);
+      appelants.filter(([, t]) => /<Principale\b[^>]*enColonne/.test(t)).map(([chemin]) => chemin),
+    ).toEqual(["src/interface/ZonePrincipale.tsx"]);
+    expect(/principaleEnColonne:\s*"[^"]*flex-col/.test(coquille)).toBe(true);
+    for (const cle of ["corps", "colonne", "zone", "finDePage"]) {
+      expect(new RegExp(`\\b${cle}:\\s*"[^"]*\\bgrow\\b`).test(classes), cle).toBe(true);
+    }
   });
 
-  it("F-040-AC7 le format ne change pas : la sortie n'ajoute ni nœud, ni attribut, ni marque", () => {
+  it("F-040-AC7 le format ne change pas : le schéma ne porte aucun nœud de fin de page ; la preuve réelle est le passage, listes attendues inchangées, des coutures de F-005-AC28 et F-005-AC32", () => {
     expect(lire("src/edition/schema.ts")).not.toMatch(/finDePage|fin-de-page/);
   });
 });

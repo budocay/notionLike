@@ -2,9 +2,9 @@
 // sans cadre, la barre de blocs flottante, posée près de la sélection sans déplacer le contenu, et
 // le panneau de lien, posé sous elle.
 export const EDITION = {
-  corps: "px-normal pb-immense etroit:px-vaste",
-  colonne: "mx-auto flex w-full max-w-lecture flex-col gap-normal",
-  zone: "relative",
+  corps: "flex grow flex-col px-normal pb-immense etroit:px-vaste",
+  colonne: "mx-auto flex w-full max-w-lecture grow flex-col gap-normal",
+  zone: "relative flex grow flex-col",
   saisie: "contenu-de-page saisie-sans-contour wrap-anywhere text-courant text-texte-principal",
   note: "text-courant text-texte-secondaire",
   barre:
@@ -49,7 +49,8 @@ export const EDITION = {
   menuVide: "px-petit py-mince text-interface text-texte-discret",
   // Zone de fin de page (F-040-AC1, AC11) : sous le dernier bloc, hors du contenu ; la ligne de fin
   // y tient la place du paragraphe final tant que le dernier bloc n'est pas un paragraphe.
-  finDePage: "min-h-cible cursor-text",
+  // Elle s'étire (`grow`) jusqu'au bas de la zone principale, que la coquille remplit en colonne.
+  finDePage: "min-h-cible grow cursor-text",
   ligneDeFin: "min-h-cible",
   // Région d'état de l'éditeur : lue par les technologies d'assistance, hors de la vue.
   annonce: "sr-only",

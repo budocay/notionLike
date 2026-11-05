@@ -54,13 +54,19 @@ export function Coquille({ tiroir, barre, fenetre = false, children }: Propriete
 interface ProprietesPrincipale {
   /** Le focus y est porté quand une page est choisie dans le tiroir (F-004-AC42). */
   readonly ref?: Ref<HTMLElement> | undefined;
+  /** Vrai pour une page : le corps s'étire jusqu'au bas de la zone (F-040-AC1). */
+  readonly enColonne?: boolean | undefined;
   readonly children: ReactNode;
 }
 
 /** Zone principale de la coquille : la seule qui défile, et qui peut recevoir le focus. */
-export function Principale({ ref, children }: ProprietesPrincipale): ReactElement {
+export function Principale({ ref, children, enColonne }: ProprietesPrincipale): ReactElement {
   return (
-    <main ref={ref} className={COQUILLE.principale} tabIndex={-1}>
+    <main
+      ref={ref}
+      className={enColonne === true ? COQUILLE.principaleEnColonne : COQUILLE.principale}
+      tabIndex={-1}
+    >
       {children}
     </main>
   );

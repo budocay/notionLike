@@ -84,18 +84,18 @@ export function ZoneDeSaisie(props: {
   );
 }
 
-/**
- * Zone de fin de page (F-040-AC1 à AC3) : sous la zone de saisie, hors du contenu ; masquée aux
- * technologies d'assistance et non focalisable. Un clic ou un toucher l'active ; l'appui de la
- * souris n'ôte pas le focus à l'éditeur. La ligne de fin n'est rendue que si le dernier bloc n'est
- * pas un paragraphe.
- */
 /** Ce que la zone de fin de page affiche et déclenche. */
 export interface FinDePageAffichee {
   readonly ligne: boolean;
   readonly surActivation: () => void;
 }
 
+/**
+ * Zone de fin de page (F-040-AC1 à AC3) : sous la zone de saisie, hors du contenu, étirée jusqu'au
+ * bas de la zone principale ; masquée aux technologies d'assistance et non focalisable. Un clic ou
+ * un toucher l'active ; l'appui de la souris n'ôte pas le focus à l'éditeur. La ligne de fin n'est
+ * rendue que si le dernier bloc n'est pas un paragraphe.
+ */
 function ZoneDeFinDePage(props: FinDePageAffichee): ReactElement {
   return (
     <div

@@ -7,7 +7,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import type { Editor } from "@tiptap/core";
 import { NodeRangeSelection } from "@tiptap/extension-node-range";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
-import { StrictMode } from "react";
+import { type ReactElement, StrictMode } from "react";
 import { afterEach, vi } from "vitest";
 import * as Y from "yjs";
 
@@ -52,6 +52,28 @@ export interface OptionsDuMontage {
   readonly lectureSeule?: boolean;
 }
 
+/** L'éditeur de page d'un document, comme l'application le monte : sur une façade de page. */
+function editeurPour(page: DocumentPage, lectureSeule: boolean): ReactElement {
+  return (
+    <EditeurDePage
+      contenu={page.contenu}
+      garderVersion={page.garderVersion}
+      preparerLaVersion={(elements) => eleverPour(page, elements)}
+      meneALaBarre={(frappe) => estLaFrappe(frappe, RACCOURCIS.barreDeBlocs)}
+      ouvreLePanneauDeLien={(frappe) => estLaFrappe(frappe, RACCOURCIS.lien)}
+      ouvreLAdresse={estUnClicAvecMod}
+      lectureSeule={lectureSeule}
+      // F-006 : Alt+Maj+Flèche haut et bas déplacent le bloc du curseur (F-006-AC18).
+      deplacementDuBloc={(frappe) => {
+        if (estLaFrappe(frappe, RACCOURCIS.monterLeBloc)) {
+          return "monter";
+        }
+        return estLaFrappe(frappe, RACCOURCIS.descendreLeBloc) ? "descendre" : undefined;
+      }}
+    />
+  );
+}
+
 /** Monte l'éditeur seul, comme l'application le fait : sous `StrictMode`, sur une façade de page. */
 export function monterLEditeur(
   doc: Y.Doc = new Y.Doc(),
@@ -59,27 +81,46 @@ export function monterLEditeur(
 ): Montage {
   const emises = ecouterLesMisesAJour(doc);
   const page = ouvrirFacadeDePage(doc);
-  render(
+  render(<StrictMode>{editeurPour(page, lectureSeule)}</StrictMode>);
+  return { doc, page, emises };
+}
+
+/** Ce que les tests de deux répliques lisent d'un éditeur vivant, sans nommer la bibliothèque. */
+interface EditeurLu {
+  readonly commands: { focus(position: string): boolean };
+  readonly state: {
+    readonly selection: {
+      readonly $from: { readonly parent: { readonly type: { readonly name: string } } };
+    };
+  };
+}
+
+/** Une réplique montée : sa racine dans le document, sa zone de saisie et son éditeur. */
+export interface Replique {
+  readonly racine: HTMLElement;
+  readonly zone: HTMLElement;
+  readonly editeur: EditeurLu;
+}
+
+/** Monte deux éditeurs vivants côte à côte, un par document, qui ne se parlent pas d'eux-mêmes. */
+export function monterDeuxRepliques(a: Y.Doc, b: Y.Doc): readonly [Replique, Replique] {
+  const [pageA, pageB] = [ouvrirFacadeDePage(a), ouvrirFacadeDePage(b)];
+  const { container } = render(
     <StrictMode>
-      <EditeurDePage
-        contenu={page.contenu}
-        garderVersion={page.garderVersion}
-        preparerLaVersion={(elements) => eleverPour(page, elements)}
-        meneALaBarre={(frappe) => estLaFrappe(frappe, RACCOURCIS.barreDeBlocs)}
-        ouvreLePanneauDeLien={(frappe) => estLaFrappe(frappe, RACCOURCIS.lien)}
-        ouvreLAdresse={estUnClicAvecMod}
-        lectureSeule={lectureSeule}
-        // F-006 : Alt+Maj+Flèche haut et bas déplacent le bloc du curseur (F-006-AC18).
-        deplacementDuBloc={(frappe) => {
-          if (estLaFrappe(frappe, RACCOURCIS.monterLeBloc)) {
-            return "monter";
-          }
-          return estLaFrappe(frappe, RACCOURCIS.descendreLeBloc) ? "descendre" : undefined;
-        }}
-      />
+      <div data-replique="a">{editeurPour(pageA, false)}</div>
+      <div data-replique="b">{editeurPour(pageB, false)}</div>
     </StrictMode>,
   );
-  return { doc, page, emises };
+  const lire = (nom: string): Replique => {
+    const racine = container.querySelector<HTMLElement>(`[data-replique="${nom}"]`);
+    const zone = racine?.querySelector<HTMLElement>('[role="textbox"]') ?? null;
+    const editeur = (zone as (HTMLElement & { editor?: EditeurLu }) | null)?.editor;
+    if (racine === null || zone === null || editeur === undefined) {
+      throw new Error(`La réplique ${nom} n'est pas montée.`);
+    }
+    return { racine, zone, editeur };
+  };
+  return [lire("a"), lire("b")];
 }
 
 /** Démonte l'éditeur monté, qui détruit sa liaison ; le document reste. */
@@ -850,4 +891,14 @@ export function prisParLesGestionnaires(key: string, modificateurs: Modificateur
 /** Les noms des extensions de l'éditeur monté, dans l'ordre où le module d'édition les donne. */
 export function extensionsDeLEditeurMonte(): string[] {
   return editeurMonte().extensionManager.extensions.map((extension) => extension.name);
+}
+
+/**
+ * Fait que l'essai à blanc de la sortie du bloc code (`can().chain()…exitCode()`) échoue, comme si
+ * le parent du bloc n'admettait pas de paragraphe à cet endroit (F-040-AC4).
+ */
+export function refuserLaSortieDuBlocCode(): void {
+  const editeur = editeurMonte();
+  const faux = { command: () => faux, exitCode: () => faux, run: () => false };
+  vi.spyOn(editeur, "can").mockImplementation((() => ({ chain: () => faux })) as never);
 }

@@ -28,7 +28,6 @@ import {
   type SelectionDuBlocCode,
   selectionDuBlocCode,
 } from "./indentation.ts";
-import { PARAGRAPHE_DE_FIN } from "./fin-de-page.ts";
 import { estAppliqueeDepuisYjs } from "./liaison.ts";
 
 const ATTRIBUT_DU_LANGAGE = "language";
@@ -330,6 +329,18 @@ function indenter(editeur: Editor, calculer: Calcul): boolean {
   });
 }
 
+/**
+ * Clé de métadonnée d'une transaction qui a ajouté un paragraphe de fin : ce qu'il suit (`"code"`
+ * ou `"page"`). Elle vit ici, sans React ni interface, pour que `fin-de-page.ts` l'importe et non
+ * l'inverse.
+ */
+export const PARAGRAPHE_DE_FIN = "paragrapheDeFin";
+
+/** Vrai si ce type de nœud est celui du bloc code (F-040-AC9 : ce que le paragraphe de fin suit). */
+export function estUnBlocDeCode(type: NodeType): boolean {
+  return type.name === BLOC_CODE;
+}
+
 // Deux lignes vides finales (F-040-AC4, H3) : deux sauts de ligne de suite en fin de texte, chacun
 // pouvant porter l'indentation reprise par F-033-AC18 (espaces ou tabulations seuls).
 const DEUX_LIGNES_VIDES_FINALES = /\n[ \t]*\n[ \t]*$/;
@@ -345,14 +356,21 @@ function sortieParEntree(editeur: Editor, lue: SelectionDuBlocCode): boolean {
   if (lue.ancre !== lue.tete || lue.tete !== texte.length || fin === null) {
     return false;
   }
-  return editeur
-    .chain()
-    .command(({ tr }) => {
-      tr.delete(lue.debut + fin.index, lue.debut + texte.length).setMeta(PARAGRAPHE_DE_FIN, "code");
-      return true;
-    })
-    .exitCode()
-    .run();
+  const sortir = (chaine: ReturnType<Editor["chain"]>): boolean =>
+    chaine
+      .command(({ tr }) => {
+        tr.delete(lue.debut + fin.index, lue.debut + texte.length).setMeta(
+          PARAGRAPHE_DE_FIN,
+          "code",
+        );
+        return true;
+      })
+      .exitCode()
+      .run();
+  // `run()` envoie la transaction même si une commande de la chaîne échoue : la sortie est donc
+  // d'abord essayée à blanc, et rien n'est envoyé si le parent n'admet pas de paragraphe ici ; la
+  // touche garde alors le saut de ligne de F-033-AC18, en une seule écriture.
+  return sortir(editeur.can().chain()) && sortir(editeur.chain());
 }
 
 /**

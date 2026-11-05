@@ -9,10 +9,9 @@ import {
   PARAGRAPHE_AJOUTE_APRES_LE_CODE,
   PARAGRAPHE_AJOUTE_EN_FIN_DE_PAGE,
 } from "../interface/messages.ts";
+import { estUnBlocDeCode, PARAGRAPHE_DE_FIN } from "./bloc-code.ts";
 
-/** Clé de métadonnée d'une transaction qui a ajouté un paragraphe de fin : ce qu'il suit. */
-export const PARAGRAPHE_DE_FIN = "paragrapheDeFin";
-export type SuiteDe = "code" | "page";
+type SuiteDe = "code" | "page";
 
 const PARAGRAPHE = "paragraph";
 
@@ -23,13 +22,14 @@ function dernierBlocHorsParagraphe(editeur: Editor): boolean {
 }
 
 /**
- * Vrai tant que la ligne de fin se rend : éditeur modifiable ou non (la zone seule est retirée en
- * lecture seule), à chaque transaction, y compris celles que Yjs reçoit.
+ * Vrai tant que la ligne de fin se rend : le dernier bloc n'est pas un paragraphe, à chaque
+ * transaction, y compris celles que Yjs reçoit. `actif` est faux en lecture seule : la zone n'y est
+ * pas active (F-040-AC6), donc ni ligne ni abonnement.
  */
-export function useLigneDeFin(editeur: Editor | null): boolean {
+export function useLigneDeFin(editeur: Editor | null, actif: boolean): boolean {
   const [ligne, setLigne] = useState(false);
   useEffect(() => {
-    if (editeur === null || editeur.isDestroyed) {
+    if (!actif || editeur === null || editeur.isDestroyed) {
       setLigne(false);
       return undefined;
     }
@@ -37,7 +37,7 @@ export function useLigneDeFin(editeur: Editor | null): boolean {
     lire();
     editeur.on("transaction", lire);
     return () => void editeur.off("transaction", lire);
-  }, [editeur]);
+  }, [editeur, actif]);
   return ligne;
 }
 
@@ -45,29 +45,52 @@ export function useLigneDeFin(editeur: Editor | null): boolean {
  * Clic ou toucher dans la zone : un paragraphe vide après le dernier bloc de premier niveau, curseur
  * dedans ; si le dernier bloc en est un, le curseur va à sa fin, sans rien écrire (F-040-AC2).
  */
-export function activerLaFinDePage(editeur: Editor): boolean {
+export function activerLaFinDePage(editeur: Editor): void {
   const paragraphe = editeur.schema.nodes[PARAGRAPHE];
   const dernier = editeur.state.doc.lastChild;
   if (!editeur.isEditable || editeur.isDestroyed || paragraphe === undefined || dernier === null) {
-    return false;
+    return;
   }
   const { state, view } = editeur;
   const tr = state.tr;
   if (dernier.type.name !== PARAGRAPHE) {
-    const suite: SuiteDe = dernier.type.spec["code"] ? "code" : "page";
+    const suite: SuiteDe = estUnBlocDeCode(dernier.type) ? "code" : "page";
     tr.insert(state.doc.content.size, paragraphe.createAndFill() ?? paragraphe.create());
     tr.setMeta(PARAGRAPHE_DE_FIN, suite);
   }
   view.dispatch(tr.setSelection(Selection.atEnd(tr.doc)).scrollIntoView());
   view.focus();
-  return true;
 }
 
 /** Le texte à annoncer pour cette transaction, ou `undefined` si elle n'a rien ajouté (F-040-AC9). */
-export function annonceDeFin(transaction: Transaction): string | undefined {
+function annonceDeFin(transaction: Transaction): string | undefined {
   const suite: unknown = transaction.getMeta(PARAGRAPHE_DE_FIN);
   if (suite === "code") {
     return PARAGRAPHE_AJOUTE_APRES_LE_CODE;
   }
   return suite === "page" ? PARAGRAPHE_AJOUTE_EN_FIN_DE_PAGE : undefined;
+}
+
+/**
+ * Dit dans la région d'état chaque paragraphe ajouté (F-040-AC9). Une région dont le texte ne change
+ * pas n'est pas relue : deux ajouts de suite disent donc le même texte, et la région est remise à
+ * zéro à la première modification suivante du document. Rend l'arrêt de l'écoute.
+ */
+export function annoncerLesAjoutsDeFin(
+  editeur: Editor,
+  annoncer: (texte: string) => void,
+): () => void {
+  let enAttente = false;
+  const suivre = ({ transaction }: { readonly transaction: Transaction }): void => {
+    const texte = annonceDeFin(transaction);
+    if (texte !== undefined) {
+      enAttente = true;
+      annoncer(texte);
+    } else if (enAttente && transaction.docChanged) {
+      enAttente = false;
+      annoncer("");
+    }
+  };
+  editeur.on("transaction", suivre);
+  return () => void editeur.off("transaction", suivre);
 }

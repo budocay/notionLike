@@ -13,6 +13,9 @@ export const COQUILLE = {
   voile: "voile plan-voile fixed inset-nul shadow-voile",
   reste: "extensible flex flex-col",
   principale: "extensible contour-interieur overflow-y-auto overflow-x-hidden",
+  // Une page : le corps s'étire jusqu'au bas, pour que la zone de fin de page y arrive (F-040-AC1).
+  principaleEnColonne:
+    "extensible contour-interieur flex flex-col overflow-y-auto overflow-x-hidden",
   ecranPlein:
     "flex min-h-dvh items-center justify-center bg-surface-application p-normal text-texte-principal",
   ecranApercu:
