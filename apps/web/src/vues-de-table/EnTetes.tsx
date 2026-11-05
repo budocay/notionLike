@@ -14,7 +14,7 @@ import {
 import { ChampDEdition } from "./ChampDEdition.tsx";
 import { Separateur } from "./Separateur.tsx";
 import { cleDeCellule } from "./courante.ts";
-import { HAUTEUR_DE_RANGEE, largeurDesActions } from "./grille.ts";
+import { largeurDesActions } from "./grille.ts";
 import {
   ACTIONS_DES_LIGNES,
   nomActionsDeLaColonne,
@@ -122,7 +122,7 @@ function EnTeteDeColonne(props: {
 export function RangeeDesEnTetes({ vue }: { readonly vue: VueTableau }): ReactElement {
   const { place } = vue.courante;
   return (
-    <RangeeDEnTetes hauteur={HAUTEUR_DE_RANGEE}>
+    <RangeeDEnTetes>
       <CelluleDeGrille
         role="columnheader"
         indiceDeColonne={1}

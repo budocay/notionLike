@@ -493,6 +493,83 @@ test("F-038-AC4 F-038-AC5 avec un pointeur imprécis, le « + » de 44 pixels re
   await contexte.close();
 });
 
+test("F-038-AC4 F-038-AC5 pendant tout le défilement, le « + » (44 pixels, pointeur imprécis ou fenêtre étroite) reste dans la rangée d'en-têtes et ne recouvre aucune cellule du corps, ni au début, ni au milieu, ni à la fin", async ({
+  browser,
+  baseURL,
+}) => {
+  const contexte = await browser.newContext({
+    ...(baseURL === undefined ? {} : { baseURL }),
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: LARGEURS_DE_FENETRE[0], height: HAUTEUR_DE_FENETRE },
+  });
+  const tactile = await contexte.newPage();
+  await creerUneTableDeColonnes(tactile, 12, 1280);
+  for (let ligne = 0; ligne < 3; ligne += 1) {
+    await tactile.getByRole("button", { name: "Nouvelle ligne", exact: true }).first().click();
+  }
+  await expect(grille(tactile).getByRole("gridcell").first()).toBeVisible();
+  for (const largeur of LARGEURS_DE_FENETRE) {
+    await tactile.setViewportSize({ width: largeur, height: HAUTEUR_DE_FENETRE });
+    const zone = grille(tactile).locator("> div");
+    const maximum = await zone.evaluate((z) => z.scrollWidth - z.clientWidth);
+    expect(maximum, `${String(largeur)} px : la grille défile`).toBeGreaterThan(0);
+    for (const part of [0, 0.25, 0.5, 0.75, 1]) {
+      await zone.evaluate(
+        (z, position) => {
+          z.scrollLeft = position;
+        },
+        Math.round(maximum * part),
+      );
+      const recouvrement = await tactile.evaluate((nom) => {
+        const plus = [...document.querySelectorAll("button")].find(
+          (b) => b.getAttribute("aria-label") === nom,
+        );
+        const rangee = document.querySelector('[role="row"][aria-rowindex="1"]');
+        if (plus === undefined || rangee === null) {
+          return { erreur: "« + » ou rangée d'en-têtes absente" };
+        }
+        const b = plus.getBoundingClientRect();
+        const r = rangee.getBoundingClientRect();
+        const cellules = [...document.querySelectorAll('[role="gridcell"]')].filter((une) => {
+          const c = une.getBoundingClientRect();
+          return (
+            c.width > 0 &&
+            c.left < b.right - 0.5 &&
+            c.right > b.left + 0.5 &&
+            c.top < b.bottom - 0.5 &&
+            c.bottom > b.top + 0.5
+          );
+        });
+        return {
+          dedans: b.top >= r.top - 0.5 && b.bottom <= r.bottom + 0.5,
+          cellules: cellules.length,
+        };
+      }, NOM_DU_PLUS);
+      expect(recouvrement, `${String(largeur)} px, défilement à ${String(part)}`).toEqual({
+        dedans: true,
+        cellules: 0,
+      });
+    }
+  }
+  await contexte.close();
+});
+
+test("F-038-AC3 le bouton « Ajouter une colonne » de la barre d'outils prend la largeur de son texte, non celle de la barre, à 1280 comme à 360", async ({
+  page,
+}) => {
+  await creerUneTableDeColonnes(page, 2);
+  for (const largeur of LARGEURS_DE_FENETRE) {
+    await page.setViewportSize({ width: largeur, height: HAUTEUR_DE_FENETRE });
+    const boite = await page
+      .getByRole("button", { name: "Ajouter une colonne", exact: true })
+      .boundingBox();
+    expect(boite, `${String(largeur)} px : affiché`).not.toBeNull();
+    // Le texte et le remplissage tiennent largement sous 300 pixels ; la barre en fait plus de 300.
+    expect(boite?.width ?? Infinity, `${String(largeur)} px : largeur`).toBeLessThan(300);
+  }
+});
+
 test("F-038-AC7 F-038-AC8 avec 12 colonnes, la 13e ajoutée par le « + » est focalisée, entièrement visible, annoncée ; Échap rend le focus au « + » ; le « + » se tabule juste après la grille", async ({
   page,
 }) => {

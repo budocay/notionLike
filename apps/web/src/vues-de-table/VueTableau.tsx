@@ -1,7 +1,7 @@
 // Vue « Tableau » (F-018-AC17 à AC47) : la grille d'une table, sa barre d'outils, son invitation
 // quand la table n'a pas de colonne, ses menus et ses boîtes. Sans bibliothèque de table : rôles de
 // grille, tabindex itinérant et fenêtre sont écrits par le projet (H8, H9).
-import type { ReactElement } from "react";
+import { Fragment, type ReactElement } from "react";
 
 import { Bouton } from "../interface/composants/Espaces.tsx";
 import { MenuActions } from "../interface/composants/MenuActions.tsx";
@@ -106,7 +106,6 @@ function GrilleDeLaTable({ vue }: { readonly vue: Vue }): ReactElement {
       rangees={<RangeesDeLaGrille vue={vue} largeur={largeur} />}
       ajout={{
         nom: AJOUTER_UNE_COLONNE_A_DROITE,
-        hauteur: HAUTEUR_DE_RANGEE,
         raison: vue.proprietes.lectureSeule,
         surActivation: () => vue.ouvrirBoite({ sorte: "nouvelle-colonne" }),
       }}
@@ -120,26 +119,31 @@ function GrilleDeLaTable({ vue }: { readonly vue: Vue }): ReactElement {
   );
 }
 
-function Outils({ vue }: { readonly vue: Vue }): ReactElement | undefined {
+// Une liste, non un fragment : l'écran de table pose chaque outil dans sa propre boîte (largeur du texte).
+function outils(vue: Vue): ReactElement[] {
   const raison = vue.proprietes.lectureSeule;
+  const selecteur =
+    vue.proprietes.selecteur === undefined
+      ? []
+      : [<Fragment key="selecteur">{vue.proprietes.selecteur}</Fragment>];
   if (vue.colonnes.length === 0) {
-    return vue.proprietes.selecteur === undefined ? undefined : <>{vue.proprietes.selecteur}</>;
+    return selecteur;
   }
-  return (
-    <>
-      {vue.proprietes.selecteur}
-      <Bouton
-        libelle={AJOUTER_UNE_COLONNE}
-        raison={raison}
-        surActivation={() => vue.ouvrirBoite({ sorte: "nouvelle-colonne" })}
-      />
-      <Bouton
-        libelle={NOUVELLE_LIGNE}
-        raison={raison}
-        surActivation={() => ajouterUneLigne(vue.moyens)}
-      />
-    </>
-  );
+  return [
+    ...selecteur,
+    <Bouton
+      key="colonne"
+      libelle={AJOUTER_UNE_COLONNE}
+      raison={raison}
+      surActivation={() => vue.ouvrirBoite({ sorte: "nouvelle-colonne" })}
+    />,
+    <Bouton
+      key="ligne"
+      libelle={NOUVELLE_LIGNE}
+      raison={raison}
+      surActivation={() => ajouterUneLigne(vue.moyens)}
+    />,
+  ];
 }
 
 // L'affichage figé garde, lui, les lignes qu'il portait (AC17) : l'état vide n'y est pas dit.
@@ -152,7 +156,7 @@ export function VueTableau(proprietes: ProprietesVueTableau): ReactElement {
   const vue = useVueTableau(proprietes);
   return (
     <EcranDeTableCadre
-      outils={<Outils vue={vue} />}
+      outils={outils(vue)}
       barres={
         vue.colonnes.length === 0 || proprietes.definition === undefined ? undefined : (
           <BarresDeDefinition vue={vue} />

@@ -3,6 +3,7 @@
 // valeur est rendue comme du texte (AC38). Les seuls styles en ligne sont la géométrie que la
 // fenêtre et les largeurs calculent : `width`, `height`, `transform` (AC55).
 import {
+  Children,
   type ChangeEvent,
   type ComponentProps,
   type FocusEvent,
@@ -39,7 +40,15 @@ export function EcranDeTableCadre(props: {
 }): ReactElement {
   return (
     <div className={TABLE.ecran}>
-      {props.outils !== undefined && <div className={TABLE.outils}>{props.outils}</div>}
+      {props.outils !== undefined && (
+        <div className={TABLE.outils}>
+          {Children.toArray(props.outils).map((outil, rang) => (
+            <div key={rang} className={TABLE.outil}>
+              {outil}
+            </div>
+          ))}
+        </div>
+      )}
       <p role="status" className={TABLE.annonce}>
         {props.annonce}
       </p>
@@ -124,7 +133,6 @@ const RESERVE_DU_PLUS = 44;
 interface ProprietesAjoutDeColonne {
   /** Nom accessible du bouton ; son pictogramme est masqué aux technologies d'assistance. */
   readonly nom: string;
-  readonly hauteur: number;
   /** Raison d'une table en lecture seule : le bouton est désactivé et la cite en description. */
   readonly raison?: string | undefined;
   readonly surActivation: () => void;
@@ -143,7 +151,7 @@ function AjoutDeColonne(
 ) {
   const idRaison = useId();
   return (
-    <div className={TABLE.ajout} style={{ height: props.hauteur }}>
+    <div className={TABLE.ajout}>
       <div ref={props.refPiste} className={TABLE.ajoutPiste}>
         <span aria-hidden="true" className={TABLE.ajoutVide} style={{ width: props.apres }} />
         <div className={TABLE.ajoutBouton}>
@@ -238,18 +246,14 @@ export function Grille(props: ProprietesGrille): ReactElement {
   );
 }
 
-/** Rangée d'en-têtes : la première de la grille. */
-export function RangeeDEnTetes(props: {
-  readonly hauteur: number;
-  readonly children: ReactNode;
-}): ReactElement {
+/**
+ * Rangée d'en-têtes : la première de la grille. Sa hauteur est celle d'une cible (44 pixels) sous le
+ * seuil étroit ou avec un pointeur imprécis, pour que le « + » (F-038-AC5) tienne dans la rangée sans
+ * recouvrir la première ligne ; compacte (32 pixels) sinon.
+ */
+export function RangeeDEnTetes(props: { readonly children: ReactNode }): ReactElement {
   return (
-    <div
-      role="row"
-      aria-rowindex={1}
-      style={{ height: props.hauteur }}
-      className={TABLE.enTetesRangee}
-    >
+    <div role="row" aria-rowindex={1} className={TABLE.enTetesRangee}>
       {props.children}
     </div>
   );

@@ -21,10 +21,18 @@ interface Mesure {
   readonly hauteur: number;
 }
 
+// La rangée d'en-têtes (premier enfant de la zone) fait 32 ou 44 pixels selon le pointeur et la
+// fenêtre : on la mesure, et sans mise en page on retient la hauteur d'une rangée.
+function hauteurDesEnTetes(zone: HTMLDivElement | null): number {
+  const mesuree =
+    zone?.firstElementChild instanceof HTMLElement ? zone.firstElementChild.offsetHeight : 0;
+  return mesuree > 0 ? mesuree : HAUTEUR_DE_RANGEE;
+}
+
 function mesurer(zone: HTMLDivElement | null): Mesure {
   return {
     defilement: zone?.scrollTop ?? 0,
-    hauteur: Math.max(0, (zone?.clientHeight ?? 0) - HAUTEUR_DE_RANGEE),
+    hauteur: Math.max(0, (zone?.clientHeight ?? 0) - hauteurDesEnTetes(zone)),
   };
 }
 

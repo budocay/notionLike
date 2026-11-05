@@ -974,7 +974,7 @@ function CelluleFictive(props: {
 function EnTetesFictifs(): ReactElement {
   const T = TABLE_FICTIVE;
   return (
-    <RangeeDEnTetes hauteur={HAUTEUR_FICTIVE}>
+    <RangeeDEnTetes>
       <CelluleFictive role="columnheader" colonne={1} />
       {T.colonnes.map((nom, rang) => (
         <CelluleFictive key={nom} role="columnheader" colonne={rang + 2}>

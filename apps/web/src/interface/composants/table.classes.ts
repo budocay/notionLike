@@ -14,6 +14,10 @@ export const TABLE = {
   // Bornée à la zone principale : une grille plus large défile dans sa propre zone (min-w-nul).
   ecran: "flex min-w-nul flex-col gap-moyen px-normal pb-immense etroit:px-vaste",
   outils: "flex flex-wrap items-center gap-petit",
+  // Un bouton de la barre : « Ajouter une colonne » cumule `w-full` (de `CIBLE`) et `w-auto` dans
+  // `ESPACES.bouton`, et `w-full` l'emporte ; dans cette boîte, qui prend la largeur de son contenu,
+  // le bouton prend celle de son texte.
+  outil: "flex items-center gap-petit",
   annonce: "sr-only",
   alerte: "text-interface text-texte-erreur",
   note: "text-courant text-texte-secondaire",
@@ -30,11 +34,11 @@ export const TABLE = {
   enTetes:
     "sticky top-nul plan-barre-haut flex bg-surface-relief text-petit font-fort text-texte-secondaire filet-bas",
   // Les en-têtes, en ligne comme les cellules d'une rangée.
-  enTetesRangee: "flex",
+  enTetesRangee: "flex h-cible etroit:pointer-fine:h-rangee",
   corps: "relative",
   // « + » d'ajout de colonne (F-038) : posé sur la rangée d'en-têtes, hors de la grille, sans voiler
   // les en-têtes hors de sa propre boîte.
-  ajout: "pointer-events-none sur-les-en-tetes plan-menu",
+  ajout: "pointer-events-none sur-les-en-tetes plan-menu h-cible etroit:pointer-fine:h-rangee",
   ajoutPiste: "flex h-full items-center",
   ajoutVide: "min-w-nul",
   ajoutBouton: "pointer-events-auto flex flex-none rounded-petit bg-surface-relief",

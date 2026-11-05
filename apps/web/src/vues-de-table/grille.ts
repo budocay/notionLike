@@ -19,7 +19,8 @@ export function largeurDesActions(avecMention: boolean): number {
  * horizontale qui ne doit pas recouvrir la dernière rangée, bornée sous la fenêtre du navigateur.
  */
 export function hauteurDeLaZone(nombreDeRangees: number): string {
-  const contenu = `${String(nombreDeRangees * HAUTEUR_DE_RANGEE)}px + var(--spacing-normal)`;
+  // Plus l'écart entre la rangée d'en-têtes de 44 pixels et celle de 32 : la place de la barre reste.
+  const contenu = `${String(nombreDeRangees * HAUTEUR_DE_RANGEE)}px + var(--spacing-normal) + var(--spacing-cible) - var(--spacing-rangee)`;
   return `min(calc(${contenu}), calc(100dvh - var(--spacing-halo)))`;
 }
 
