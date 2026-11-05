@@ -53,7 +53,7 @@ Collaboration à deux appareils, hors chaîne de dépendances mais à signaler :
 
 ## En cours
 
-Trois features en cours (2026-11-05 : F-032, F-015, F-038 ; F-035, F-046 et F-036, terminées, gardent leur ligne cochée ci-dessous), chacune dans sa branche et son worktree (`MEMORY/STATE.md`) ; elles partagent le module de synchronisation d'`apps/web` : le code de F-015 suit F-032 (tableau de F-032 sous « À faire »).
+Six features en cours (2026-11-05 : F-034, F-021, F-026, F-023 et F-015 d'après `MEMORY/STATE.md`, F-038 d'après son worktree ouvert ; F-035, F-046 et F-036, terminées, gardent leur ligne cochée ci-dessous), chacune dans sa branche et son worktree (`MEMORY/STATE.md`) ; elles partagent le module de synchronisation d'`apps/web` : le code de F-015 suit F-032 (tableau de F-032 sous « À faire »).
 
 - [x] F-035 Tests fiables : attente de l'état observable (D-042) et délai des tests lents (D-045) — tier: standard — dépend de: rien — agents: agent-frontend — spec: specs/F-035.md (validée ; H1 : option A retenue pour D-045, délai explicite de 30 000 ms par test) — branche `F-035`, worktree `notionLike-F-035` — lot de correctifs de la RC1 (après le tag `v0.1.0`), D-042 en premier ; D-038 laissée hors lot (cause non diagnostiquée, feature distincte au besoin) — terminée le 2026-11-02 (D-042 et D-045 résorbées ; tour 5 vert sur `495100ce2178`), PR à venir — `PROJECT_LOG.md`
 - [x] F-046 Stabilité de `synchro-document.test.ts` : erreur non gérée à la fermeture des clients (D-028) — tier: standard — dépend de: rien — agents: agent-backend — spec: specs/F-046.md (validée) — terminée le 2026-10-30, fusionnée dans `main` (PR #19) ; délai de 60 s en D-048 — `PROJECT_LOG.md`
