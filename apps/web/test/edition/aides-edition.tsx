@@ -898,6 +898,8 @@ export function extensionsDeLEditeurMonte(): string[] {
  * le parent du bloc n'admettait pas de paragraphe à cet endroit (F-040-AC4).
  */
 export function refuserLaSortieDuBlocCode(): void {
+  // Un faux : avec le schéma actuel, tout parent d'un bloc code (doc, élément de liste) admet un
+  // paragraphe, ce cas n'arrive donc pas pour de vrai.
   const editeur = editeurMonte();
   const faux = { command: () => faux, exitCode: () => faux, run: () => false };
   vi.spyOn(editeur, "can").mockImplementation((() => ({ chain: () => faux })) as never);

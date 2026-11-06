@@ -115,13 +115,24 @@ export interface ProprietesEditeurDePage {
   readonly lectureSeule?: boolean | undefined;
 }
 
-/** La zone de fin de page (F-040), absente en lecture seule : elle n'y est pas active (AC6). */
+/** La zone de fin de page (F-040), rendue aussi en lecture seule mais inerte (AC1, AC6). */
 function useFinDePage(editeur: Editor | null, lectureSeule: boolean): FinDePageAffichee | null {
-  const ligne = useLigneDeFin(editeur, !lectureSeule);
-  if (editeur === null || lectureSeule) {
+  const ligne = useLigneDeFin(editeur);
+  if (editeur === null) {
     return null;
   }
-  return { ligne, surActivation: () => void activerLaFinDePage(editeur) };
+  return { ligne, surActivation: lectureSeule ? undefined : () => activerLaFinDePage(editeur) };
+}
+
+/**
+ * Le texte de la région d'état, dit un rendu après la naissance de la région : une région qui naît
+ * déjà remplie n'est pas lue par tous les lecteurs d'écran (F-040-AC9, clic sans focus dans
+ * l'éditeur). Une région déjà là dit le texte au rendu même.
+ */
+function useAnnonceRelue(focusDedans: boolean, annonce: string): string {
+  const [regionNee, setRegionNee] = useState(false);
+  useEffect(() => setRegionNee(focusDedans), [focusDedans]);
+  return regionNee ? annonce : "";
 }
 
 export function EditeurDePage(props: ProprietesEditeurDePage): ReactElement {
@@ -150,7 +161,7 @@ export function EditeurDePage(props: ProprietesEditeurDePage): ReactElement {
         [barre, panneau].forEach((un) => un.surPerteDeFocus(evenement))
       }
       surTouche={surTouche}
-      annonce={regionDEtat(barre, annonce, menu.etat)}
+      annonce={useRegionDEtat(barre, annonce, menu.etat)}
     >
       <ZoneDeSaisie finDePage={finDePage}>
         <EditorContent editor={editeur} />
@@ -251,6 +262,14 @@ function useVersLesCommandesDeDeplacement(refBarre: RefObject<HTMLDivElement | n
  * Texte de la région d'état de l'éditeur, qui n'existe que le focus dedans (`useLiensHorsEditeur`) :
  * menu slash ouvert, le nombre de commandes listées, à chaque changement du filtre (F-005-AC22).
  */
+function useRegionDEtat(
+  barre: Barre,
+  annonce: string,
+  menu: EtatDuMenu | undefined,
+): string | undefined {
+  return regionDEtat(barre, useAnnonceRelue(barre.focusDedans, annonce), menu);
+}
+
 function regionDEtat(
   barre: Barre,
   annonce: string,

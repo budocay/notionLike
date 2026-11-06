@@ -56,6 +56,8 @@ export const EDITION = {
   // y tient la place du paragraphe final tant que le dernier bloc n'est pas un paragraphe.
   // Elle s'étire (`grow`) jusqu'au bas de la zone principale, que la coquille remplit en colonne.
   finDePage: "min-h-cible grow cursor-text",
+  // En lecture seule la zone est la même, sans curseur de texte : rien n'y est actif (F-040-AC6).
+  finDePageInerte: "min-h-cible grow",
   // Repère du DOM seul (`data-ligne-de-fin`) : la zone a déjà la hauteur d'une cible, la ligne ne
   // change rien à l'écran ; elle dit aux tests et au navigateur que le paragraphe final manque.
   ligneDeFin: "min-h-cible",

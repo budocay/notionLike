@@ -20,7 +20,7 @@ import { EDITION } from "./edition.classes.ts";
 /** Corps d'une page, sous son titre : la même colonne de lecture, centrée (F-003-AC38). */
 export function CorpsDePage(props: {
   readonly children: ReactNode;
-  /** Vrai : le corps s'étire jusqu'au bas de la zone principale en colonne (F-040-AC1). */
+  /** Vrai pour une page ouverte seule : le corps s'étire jusqu'au bas de la zone principale (F-040-AC1). */
   readonly enColonne?: boolean | undefined;
 }): ReactElement {
   const enColonne = props.enColonne === true;
@@ -95,7 +95,8 @@ export function ZoneDeSaisie(props: {
 /** Ce que la zone de fin de page affiche et déclenche. */
 export interface FinDePageAffichee {
   readonly ligne: boolean;
-  readonly surActivation: () => void;
+  /** Absent : la zone est inerte (éditeur en lecture seule, F-040-AC6), sans geste ni curseur de texte. */
+  readonly surActivation?: (() => void) | undefined;
 }
 
 // Hors de la vue de l'éditeur, la zone n'a pas la garde de `depot.ts` : un fichier lâché dessus
@@ -110,9 +111,23 @@ function refuserUnFichier(evenement: DragEvent<HTMLElement>): void {
  * Zone de fin de page (F-040-AC1 à AC3) : sous la zone de saisie, hors du contenu, étirée jusqu'au
  * bas de la zone principale ; masquée aux technologies d'assistance et non focalisable. Un clic ou
  * un toucher l'active ; l'appui de la souris n'ôte pas le focus à l'éditeur. La ligne de fin n'est
- * rendue que si le dernier bloc n'est pas un paragraphe.
+ * rendue que si le dernier bloc n'est pas un paragraphe. Sans `surActivation`, la zone et la ligne
+ * sont rendues, inertes : sans gestionnaire ni curseur de texte.
  */
 function ZoneDeFinDePage(props: FinDePageAffichee): ReactElement {
+  const ligne = props.ligne && <div data-ligne-de-fin="" className={EDITION.ligneDeFin} />;
+  if (props.surActivation === undefined) {
+    return (
+      <div
+        role="presentation"
+        aria-hidden="true"
+        data-fin-de-page=""
+        className={EDITION.finDePageInerte}
+      >
+        {ligne}
+      </div>
+    );
+  }
   return (
     <div
       role="presentation"
@@ -124,7 +139,7 @@ function ZoneDeFinDePage(props: FinDePageAffichee): ReactElement {
       onDrop={refuserUnFichier}
       onClick={props.surActivation}
     >
-      {props.ligne && <div data-ligne-de-fin="" className={EDITION.ligneDeFin} />}
+      {ligne}
     </div>
   );
 }

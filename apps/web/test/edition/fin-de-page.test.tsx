@@ -198,7 +198,11 @@ describe("la ligne de fin (F-040-AC1)", () => {
     const finDePage = /finDePage:\s*"([^"]*)"/.exec(classes)?.[1]?.split(/\s+/) ?? [];
     const ligne = /ligneDeFin:\s*"([^"]*)"/.exec(classes)?.[1]?.split(/\s+/) ?? [];
 
+    const inerte = /finDePageInerte:\s*"([^"]*)"/.exec(classes)?.[1]?.split(/\s+/) ?? [];
+
     expect(finDePage).toEqual(expect.arrayContaining(["min-h-cible", "grow", "cursor-text"]));
+    expect(inerte).toEqual(expect.arrayContaining(["min-h-cible", "grow"]));
+    expect(inerte).not.toContain("cursor-text");
     expect(ligne).toContain("min-h-cible");
     expect([...finDePage, ...ligne].filter((c) => /\[|transition|animate/.test(c))).toEqual([]);
   });
@@ -454,15 +458,38 @@ describe("Entrée trois fois en fin de bloc code (F-040-AC4, AC5)", () => {
 });
 
 describe("lecture seule et aucune écriture sans geste (F-040-AC6)", () => {
-  it("F-040-AC6 en lecture seule, la zone de fin de page n'est pas active : aucun élément à cliquer, aucun focus, aucune écriture", () => {
-    const { doc, emises } = monterLEditeur(documentForge(bloc("codeBlock", "x")), {
-      lectureSeule: true,
-    });
+  it.each(DERNIERS_BLOCS)(
+    "F-040-AC1 F-040-AC6 en lecture seule, dernier bloc : %s : la zone et la ligne de fin sont rendues mais inertes : ni curseur de texte, ni geste pris, ni focus, aucune écriture",
+    (_nom, fabriquer) => {
+      const { doc, emises } = monterLEditeur(documentForge(fabriquer()), { lectureSeule: true });
+      const avant = lu(doc);
+      const zone = laZone();
+      const focus = document.activeElement;
 
-    expect(zoneDeFin()).toBeNull();
+      expect(ligneDeFin()).not.toBeNull();
+      expect(zone.getAttribute("aria-hidden")).toBe("true");
+      expect(zone.className.split(/\s+/)).not.toContain("cursor-text");
+      expect(zone.className.split(/\s+/)).toContain("grow");
+      // Sans gestionnaire : l'appui n'est pas retenu, un fichier lâché n'est pas pris en charge.
+      expect(fireEvent.mouseDown(zone)).toBe(true);
+      expect(fireEvent.dragOver(zone, { dataTransfer: { types: ["Files"], files: [] } })).toBe(
+        true,
+      );
+      cliquer();
+      toucher();
+
+      expect(emises).toEqual([]);
+      expect(lu(doc)).toBe(avant);
+      expect(document.activeElement).toBe(focus);
+      expect(regionDEtat()).toBeUndefined();
+    },
+  );
+
+  it("F-040-AC1 F-040-AC6 en lecture seule, dernier bloc paragraphe : la zone est rendue, la ligne ne l'est pas", () => {
+    monterLEditeur(documentForge(bloc("paragraph", "a")), { lectureSeule: true });
+
+    expect(zoneDeFin()).not.toBeNull();
     expect(ligneDeFin()).toBeNull();
-    expect(emises).toEqual([]);
-    expect(lu(doc)).toBe("<codeblock>x</codeblock>");
   });
 
   it.each(VERSIONS_DE_LA_TABLE)(
@@ -592,28 +619,43 @@ describe("convergence de deux répliques (F-040-AC8)", () => {
 });
 
 describe("annonces (F-040-AC9)", () => {
-  it("F-040-AC9 au démontage, l'écoute des annonces est retirée par son arrêt, avant la destruction de l'éditeur : l'écoute des annonces (`suivre`) est retirée", () => {
+  it("F-040-AC9 au démontage, une écoute `transaction` de moins est posée à la destruction de l'éditeur qu'avant le démontage : celle des annonces est retirée par son arrêt, avant la destruction", () => {
     monterLEditeur(documentForge(bloc("codeBlock", "x")));
     const editeur = (
       zoneDeSaisie() as HTMLElement & {
-        editor: { off: (nom: string, ecoute: unknown) => unknown; isDestroyed: boolean };
+        editor: { callbacks: Record<string, unknown[] | undefined>; destroy: () => void };
       }
     ).editor;
-    const off = editeur.off.bind(editeur);
-    const retirees: string[] = [];
-    editeur.off = (nom, ecoute) => {
-      if (nom === "transaction" && !editeur.isDestroyed) {
-        retirees.push((ecoute as { name: string }).name);
-      }
-      return off(nom, ecoute);
+    const ecoutes = (): number => editeur.callbacks.transaction?.length ?? 0;
+    const avant = ecoutes();
+    const detruire = editeur.destroy.bind(editeur);
+    const alaDestruction: number[] = [];
+    editeur.destroy = () => {
+      alaDestruction.push(ecoutes());
+      detruire();
     };
 
     cleanup();
 
-    expect(retirees).toContain("suivre");
-    expect(lire("src/edition/EditeurDePage.tsx")).toMatch(
-      /const (\w+) = annoncerLesAjoutsDeFin\([^)]*\);[\s\S]*return \(\) => \{\s*\1\(\);/,
-    );
+    expect(avant).toBeGreaterThan(1);
+    expect(alaDestruction).toEqual([avant - 1]);
+  });
+
+  it("F-040-AC9 un clic dans la zone sans que l'éditeur ait eu le focus : la région d'état naît vide puis dit le texte au rendu suivant, pour être lue", () => {
+    monterLEditeur(documentForge(bloc("codeBlock", "x")));
+    expect(regionDEtat()).toBeUndefined();
+    const observateur = new MutationObserver(() => undefined);
+    observateur.observe(document.body, { subtree: true, childList: true, characterData: true });
+
+    cliquer();
+
+    const region = document.querySelector('p[role="status"]');
+    const enregistrements = observateur.takeRecords();
+    observateur.disconnect();
+    // Le texte est posé dans la région après sa naissance : une mutation la vise elle-même.
+    expect(enregistrements.some((e) => e.target === region)).toBe(true);
+    expect(regionDEtat()).toBe(PARAGRAPHE_AJOUTE_APRES_LE_CODE);
+    expect(document.activeElement).toBe(zoneDeSaisie());
   });
 
   it("F-040-AC9 les textes sont des constantes de messages.ts, en français", () => {

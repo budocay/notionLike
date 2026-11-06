@@ -1,8 +1,15 @@
 // Coutures de F-040-AC7 : les fichiers qui lisent Entrée ou sortent du bloc code sont inscrits à un
-// consommateur dont le test les exerce, les appelants des composants de la page sont énumérés, et le
-// format du document ne change pas. Lit le texte des sources et du test de comportement.
+// consommateur dont le test les exerce, et les appelants des composants de la page, comme les états que
+// rend la zone principale, sont énumérés. Lit le texte des sources et du test de comportement.
+import type { PageLue } from "@notionlike/document";
+import { cleanup, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import * as Y from "yjs";
 
+import { COQUILLE } from "../../src/interface/composants/coquille.classes.ts";
+import { EDITION } from "../../src/interface/composants/edition.classes.ts";
+import { type Selection, ZonePrincipale } from "../../src/interface/ZonePrincipale.tsx";
+import type { EtatSessionPage } from "../../src/page/session-page.ts";
 import { lire, lireDossier } from "../aides-disque.ts";
 
 // Couture des composants de présentation de la page (F-040-AC7) : qui rend CorpsDePage, ZoneDEdition
@@ -59,6 +66,89 @@ function nonListes(appelants: Readonly<Record<string, Appelant>>): string[] {
       return attendu === undefined || attendu.variante.join() !== variante.join();
     })
     .map(([chemin]) => chemin);
+}
+
+// Couture de la zone principale (F-040-AC1) : chaque état que rend le dernier `<Principale>` de
+// ZonePrincipale, et la variante (zone, corps) qu'il porte.
+
+const IDENTIFIANT = "11111111-2222-4333-8444-555555555555";
+const PAGE: PageLue = {
+  id: IDENTIFIANT,
+  titre: "Une page",
+  type: "page",
+} as unknown as PageLue;
+
+const PRET: EtatSessionPage = {
+  phase: "pret",
+  contenu: new Y.Doc().getXmlFragment("contenu"),
+  garderVersion: () => () => undefined,
+  preparerLaVersion: () => true,
+  enregistre: true,
+  baseRelue: true,
+  reessayer: () => undefined,
+  refuserLaVersion: () => undefined,
+};
+
+interface EtatDeLaZone {
+  readonly nom: string;
+  readonly selection: Selection;
+  readonly page: EtatSessionPage | undefined;
+}
+
+const ETATS_DE_LA_ZONE: readonly EtatDeLaZone[] = [
+  { nom: "page ouverte", selection: { type: "page", page: PAGE }, page: PRET },
+  {
+    nom: "table",
+    selection: { type: "page", page: { ...PAGE, type: "table" } },
+    page: undefined,
+  },
+  { nom: "accueil", selection: { type: "accueil" }, page: undefined },
+  { nom: "page introuvable (adresse)", selection: { type: "introuvable" }, page: undefined },
+  {
+    nom: "page introuvable (session)",
+    selection: { type: "page", page: PAGE },
+    page: { phase: "introuvable" },
+  },
+  { nom: "chargement", selection: { type: "page", page: PAGE }, page: { phase: "chargement" } },
+];
+
+/** La variante d'un état : la classe de la zone principale et celle du corps de page, s'il y en a un. */
+interface Variante {
+  readonly zone: string;
+  readonly corps: string | undefined;
+}
+
+const D_ORIGINE = { zone: COQUILLE.principale, corps: undefined } as const;
+
+const VARIANTES_ATTENDUES: Readonly<Record<string, Variante>> = {
+  "page ouverte": { zone: COQUILLE.principaleEnColonne, corps: EDITION.corpsEnColonne },
+  table: D_ORIGINE,
+  accueil: D_ORIGINE,
+  "page introuvable (adresse)": D_ORIGINE,
+  "page introuvable (session)": D_ORIGINE,
+  chargement: { zone: COQUILLE.principale, corps: EDITION.corps },
+};
+
+/** Rend l'état et lit la variante portée, puis démonte. */
+function rendu({ selection, page }: EtatDeLaZone): Variante {
+  const { container } = render(
+    <ZonePrincipale selection={selection} espaceVide={false} page={page} />,
+  );
+  const zone = container.querySelector("main");
+  const corps = zone?.children[1];
+  const variante = {
+    zone: zone?.className ?? "",
+    corps: corps === undefined ? undefined : corps.className,
+  };
+  cleanup();
+  return variante;
+}
+
+/** Les états dont la variante observée n'est pas celle attendue. */
+function ecartsDeVariante(observe: Readonly<Record<string, Variante>>): string[] {
+  return Object.entries(VARIANTES_ATTENDUES)
+    .filter(([nom, attendue]) => JSON.stringify(observe[nom]) !== JSON.stringify(attendue))
+    .map(([nom]) => nom);
 }
 
 interface Consommateur {
@@ -182,14 +272,14 @@ describe("couture : Entrée et sortie du bloc code (F-040-AC7)", () => {
     expect(nonExerces(source, consommateurs)).toEqual(["seul", "absent"]);
   });
 
-  it("F-040-AC7 appelants de la zone principale : seule la page la veut en colonne, la table et le reste gardent la leur, et la chaîne de classes l'étire jusqu'au bas", () => {
+  it("F-040-AC7 appelants de la zone principale : seule la page ouverte la veut en colonne, la table, l'accueil, « Page introuvable » et le chargement gardent la leur, et la chaîne de classes l'étire jusqu'au bas", () => {
     const zone = lire("src/interface/ZonePrincipale.tsx");
     const sources = lireDossier("src");
     const coquille = lire("src/interface/composants/coquille.classes.ts");
 
     expect(zone.match(/<Principale[^>]*>/g)).toEqual([
       "<Principale ref={props.ref}>",
-      "<Principale ref={props.ref} enColonne>",
+      "<Principale ref={props.ref} enColonne={ouverte}>",
     ]);
     const appelants = [...sources].filter(([, t]) => /<Principale\b/.test(t));
     expect(appelants.map(([chemin]) => chemin)).toEqual([
@@ -201,6 +291,23 @@ describe("couture : Entrée et sortie du bloc code (F-040-AC7)", () => {
       appelants.filter(([, t]) => /<Principale\b[^>]*enColonne/.test(t)).map(([chemin]) => chemin),
     ).toEqual(["src/interface/ZonePrincipale.tsx"]);
     expect(/principaleEnColonne:\s*"[^"]*flex-col/.test(coquille)).toBe(true);
+  });
+
+  it("F-040-AC7 les états que rend ZonePrincipale, un par un : la page ouverte seule a la zone et le corps en colonne ; la table, l'accueil, « Page introuvable » (deux voies) et le chargement gardent les classes d'origine", () => {
+    const observe = Object.fromEntries(ETATS_DE_LA_ZONE.map((etat) => [etat.nom, rendu(etat)]));
+
+    expect(observe).toEqual(VARIANTES_ATTENDUES);
+    expect(ecartsDeVariante(observe)).toEqual([]);
+  });
+
+  it("F-040-AC7 cas fautif, par la même fonction : un état rendu avec la variante d'un autre est nommé", () => {
+    const fautif = {
+      ...VARIANTES_ATTENDUES,
+      accueil: VARIANTES_ATTENDUES["page ouverte"] as Variante,
+      "page introuvable (adresse)": { zone: COQUILLE.principaleEnColonne, corps: undefined },
+    };
+
+    expect(ecartsDeVariante(fautif)).toEqual(["accueil", "page introuvable (adresse)"]);
   });
 
   it("F-040-AC7 appelants de CorpsDePage, ZoneDEdition et ZoneDeSaisie : la liste est fermée, seule la page passe enColonne et finDePage, et les classes partagées d'origine ne s'étirent pas", () => {
@@ -225,9 +332,5 @@ describe("couture : Entrée et sortie du bloc code (F-040-AC7)", () => {
     ]);
 
     expect(nonListes(appelantsDesComposants(sources))).toEqual(["src/vues-de-table/Nouvelle.tsx"]);
-  });
-
-  it("F-040-AC7 le format ne change pas : le schéma ne porte aucun nœud de fin de page ; la preuve réelle est le passage, listes attendues inchangées, des coutures de F-005-AC28 et F-005-AC32", () => {
-    expect(lire("src/edition/schema.ts")).not.toMatch(/finDePage|fin-de-page/);
   });
 });

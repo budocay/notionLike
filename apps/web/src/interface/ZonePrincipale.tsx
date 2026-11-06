@@ -178,10 +178,13 @@ export function ZonePrincipale(props: Proprietes): ReactElement {
   }
   const contenu =
     selection.type === "page" && page !== undefined ? corps(selection.page.id, page, props) : null;
+  // En colonne pour la seule page ouverte, éditeur rendu : l'accueil, « Page introuvable » et le
+  // chargement gardent la zone et le corps d'origine (F-040-AC1).
+  const ouverte = selection.type === "page" && page?.phase === "pret";
   return (
-    <Principale ref={props.ref} enColonne>
+    <Principale ref={props.ref} enColonne={ouverte}>
       {entete(props)}
-      {contenu !== null && <CorpsDePage enColonne>{contenu}</CorpsDePage>}
+      {contenu !== null && <CorpsDePage enColonne={ouverte}>{contenu}</CorpsDePage>}
     </Principale>
   );
 }

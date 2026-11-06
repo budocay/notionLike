@@ -23,13 +23,13 @@ function dernierBlocHorsParagraphe(editeur: Editor): boolean {
 
 /**
  * Vrai tant que la ligne de fin se rend : le dernier bloc n'est pas un paragraphe, à chaque
- * transaction, y compris celles que Yjs reçoit. `actif` est faux en lecture seule : la zone n'y est
- * pas active (F-040-AC6), donc ni ligne ni abonnement.
+ * transaction, y compris celles que Yjs reçoit, que l'éditeur soit modifiable ou non (F-040-AC1) ;
+ * en lecture seule la zone est rendue mais inerte (F-040-AC6).
  */
-export function useLigneDeFin(editeur: Editor | null, actif: boolean): boolean {
+export function useLigneDeFin(editeur: Editor | null): boolean {
   const [ligne, setLigne] = useState(false);
   useEffect(() => {
-    if (!actif || editeur === null || editeur.isDestroyed) {
+    if (editeur === null || editeur.isDestroyed) {
       setLigne(false);
       return undefined;
     }
@@ -37,7 +37,7 @@ export function useLigneDeFin(editeur: Editor | null, actif: boolean): boolean {
     lire();
     editeur.on("transaction", lire);
     return () => void editeur.off("transaction", lire);
-  }, [editeur, actif]);
+  }, [editeur]);
   return ligne;
 }
 
@@ -54,15 +54,17 @@ export function activerLaFinDePage(editeur: Editor): void {
   if (paragraphe === undefined || dernier === null) {
     return;
   }
-  const { state, view } = editeur;
-  const tr = state.tr;
-  if (dernier.type.name !== PARAGRAPHE) {
-    const suite: SuiteDe = estUnBlocDeCode(dernier.type) ? "code" : "page";
-    tr.insert(state.doc.content.size, paragraphe.createAndFill() ?? paragraphe.create());
-    tr.setMeta(PARAGRAPHE_DE_FIN, suite);
-  }
-  view.dispatch(tr.setSelection(Selection.atEnd(tr.doc)).scrollIntoView());
-  view.focus();
+  // Une commande de l'éditeur : un paragraphe et le curseur à la fin, en une seule transaction.
+  editeur.commands.command(({ tr }) => {
+    if (dernier.type.name !== PARAGRAPHE) {
+      const suite: SuiteDe = estUnBlocDeCode(dernier.type) ? "code" : "page";
+      tr.insert(tr.doc.content.size, paragraphe.createAndFill() ?? paragraphe.create());
+      tr.setMeta(PARAGRAPHE_DE_FIN, suite);
+    }
+    tr.setSelection(Selection.atEnd(tr.doc)).scrollIntoView();
+    return true;
+  });
+  editeur.view.focus();
 }
 
 /** Le texte à annoncer pour cette transaction, ou `undefined` si elle n'a rien ajouté (F-040-AC9). */
