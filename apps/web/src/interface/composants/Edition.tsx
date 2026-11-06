@@ -112,7 +112,7 @@ function refuserUnFichier(evenement: DragEvent<HTMLElement>): void {
  * bas de la zone principale ; masquée aux technologies d'assistance et non focalisable. Un clic ou
  * un toucher l'active ; l'appui de la souris n'ôte pas le focus à l'éditeur. La ligne de fin n'est
  * rendue que si le dernier bloc n'est pas un paragraphe. Sans `surActivation`, la zone et la ligne
- * sont rendues, inertes : sans gestionnaire ni curseur de texte.
+ * sont rendues, inertes : sans geste d'activation ni curseur de texte, mais avec la garde contre un fichier lâché.
  */
 function ZoneDeFinDePage(props: FinDePageAffichee): ReactElement {
   const ligne = props.ligne && <div data-ligne-de-fin="" className={EDITION.ligneDeFin} />;
@@ -123,6 +123,8 @@ function ZoneDeFinDePage(props: FinDePageAffichee): ReactElement {
         aria-hidden="true"
         data-fin-de-page=""
         className={EDITION.finDePageInerte}
+        onDragOver={refuserUnFichier}
+        onDrop={refuserUnFichier}
       >
         {ligne}
       </div>

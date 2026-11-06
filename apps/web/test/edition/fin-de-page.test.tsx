@@ -470,11 +470,8 @@ describe("lecture seule et aucune écriture sans geste (F-040-AC6)", () => {
       expect(zone.getAttribute("aria-hidden")).toBe("true");
       expect(zone.className.split(/\s+/)).not.toContain("cursor-text");
       expect(zone.className.split(/\s+/)).toContain("grow");
-      // Sans gestionnaire : l'appui n'est pas retenu, un fichier lâché n'est pas pris en charge.
+      // Sans gestionnaire d'activation : l'appui n'est pas retenu (le fichier lâché, lui, est refusé).
       expect(fireEvent.mouseDown(zone)).toBe(true);
-      expect(fireEvent.dragOver(zone, { dataTransfer: { types: ["Files"], files: [] } })).toBe(
-        true,
-      );
       cliquer();
       toucher();
 
@@ -484,6 +481,15 @@ describe("lecture seule et aucune écriture sans geste (F-040-AC6)", () => {
       expect(regionDEtat()).toBeUndefined();
     },
   );
+
+  it("F-040-AC1 F-040-AC6 en lecture seule, un fichier survolé ou lâché sur la zone inerte n'ouvre pas la page : l'action par défaut est empêchée ; un autre geste n'est pas touché", () => {
+    monterLEditeur(documentForge(bloc("codeBlock", "x")), { lectureSeule: true });
+
+    for (const geste of [fireEvent.dragOver, fireEvent.drop]) {
+      expect(geste(laZone(), { dataTransfer: { types: ["Files"], files: [] } })).toBe(false);
+      expect(geste(laZone(), { dataTransfer: { types: ["text/plain"], files: [] } })).toBe(true);
+    }
+  });
 
   it("F-040-AC1 F-040-AC6 en lecture seule, dernier bloc paragraphe : la zone est rendue, la ligne ne l'est pas", () => {
     monterLEditeur(documentForge(bloc("paragraph", "a")), { lectureSeule: true });
