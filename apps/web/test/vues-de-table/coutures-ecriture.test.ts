@@ -25,6 +25,7 @@ interface Appelant {
 const CELLULES = "test/vues-de-table/cellules.test.tsx";
 const KANBAN = "test/vues-de-table/kanban-ecran.test.tsx";
 const CLAVIER = "test/vues-de-table/clavier.test.tsx";
+const CALENDRIER = "test/vues-de-table/calendrier-commandes.test.tsx";
 
 // Une liste écrite : un fichier qui s'ajoute ou disparaît de `src/` fait échouer le test.
 const APPELANTS: Readonly<Record<string, Appelant>> = {
@@ -61,6 +62,32 @@ const APPELANTS: Readonly<Record<string, Appelant>> = {
     refus: {
       fichier: KANBAN,
       titre: "F-020-AC7 un titre refusé garde la saisie ouverte",
+    },
+  },
+  "src/vues-de-table/ecritures-du-calendrier.ts": {
+    symboles: ["ecrireLaValeur"],
+    ecriture: {
+      fichier: CALENDRIER,
+      titre:
+        "F-021-AC11 « Changer la date » écrit le jour choisi ; le jour que la ligne porte déjà n'émet aucune mise à jour",
+    },
+    refus: {
+      fichier: CALENDRIER,
+      titre:
+        "F-021-AC12 le jour visé hors des bornes : commande et raccourci indisponibles, aucune mise à jour",
+    },
+  },
+  "src/vues-de-table/use-saisie-du-titre.ts": {
+    symboles: ["validerLeChamp"],
+    ecriture: {
+      fichier: CALENDRIER,
+      titre:
+        "F-021-AC10 Entrée et F2 ouvrent la saisie du titre ; Entrée la valide, Échap l'abandonne sans écrire",
+    },
+    refus: {
+      fichier: CALENDRIER,
+      titre:
+        "F-021-AC10 un titre au-delà de la limite de F-018-AC27 est refusé : aucune mise à jour, le champ reste ouvert et focalisé, le message est dit en français",
     },
   },
 };
