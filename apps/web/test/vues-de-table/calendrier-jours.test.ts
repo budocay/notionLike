@@ -199,8 +199,6 @@ describe("sources de l'arithmétique (F-021-AC15)", () => {
   it("F-021-AC15 seul aujourdhui.ts lit l'horloge parmi les fichiers du calendrier, et le module n'importe aucune bibliothèque de dates", () => {
     const calendrier = [
       ...lister("src/vues-de-table/calendrier"),
-      "src/vues-de-table/ecritures-du-calendrier.ts",
-      "src/vues-de-table/use-saisie-du-titre.ts",
       "src/vues-de-table/date-du-calendrier.ts",
       "src/interface/composants/Calendrier.tsx",
       "src/interface/composants/calendrier.classes.ts",

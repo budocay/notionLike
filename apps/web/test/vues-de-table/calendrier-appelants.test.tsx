@@ -70,16 +70,14 @@ describe("appelants des contrats partagés (F-021)", () => {
     }
   });
 
-  it("F-021-AC2 `resterFocalisable` n'est demandé que par les deux commandes de mois ; sans lui, un bouton avec raison reste désactivé", () => {
-    const demandeurs = lister("src")
-      .filter((chemin) => /\.tsx$/.test(chemin) && lire(chemin).includes("resterFocalisable"))
+  it("F-021-AC2 les deux commandes de mois aux bornes passent par `indisponible` + `raison` (aria-disabled, focalisables) ; `resterFocalisable` n'existe plus", () => {
+    const fournisseurs = lister("src")
+      .filter((chemin) => /\.tsx$/.test(chemin) && /\bindisponible\b/.test(lire(chemin)))
+      .filter((chemin) => chemin.startsWith(`${MODULE}/`))
       .sort();
-    expect(demandeurs).toEqual([
-      "src/interface/composants/Espaces.tsx",
-      `${MODULE}/calendrier/VueCalendrier.tsx`,
-    ]);
-    expect(lire(`${MODULE}/calendrier/VueCalendrier.tsx`).match(/resterFocalisable/g)).toHaveLength(
-      2,
+    expect(fournisseurs).toEqual([`${MODULE}/calendrier/VueCalendrier.tsx`]);
+    expect(lister("src").filter((chemin) => lire(chemin).includes("resterFocalisable"))).toEqual(
+      [],
     );
     render(<Bouton libelle="Sans" raison="Pas maintenant." />);
     expect((screen.getByRole("button", { name: "Sans" }) as HTMLButtonElement).disabled).toBe(true);

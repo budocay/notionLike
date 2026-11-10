@@ -5,10 +5,10 @@
 // l'écriture dans le document.
 import type { DocumentTable, IdLigne, LigneLue } from "@notionlike/document";
 
-import { ecrire, type Surveillance } from "./ecritures.ts";
-import type { Refus } from "./calendrier/dates-visees.ts";
-import type { ColonneDeDate } from "./calendrier/repartition.ts";
-import { ecrireLaValeur } from "./valider.ts";
+import { ecrire, type Surveillance } from "../ecritures.ts";
+import type { Refus } from "./dates-visees.ts";
+import type { ColonneDeDate } from "./repartition.ts";
+import { ecrireLaValeur } from "../valider.ts";
 
 /**
  * Écrit la cellule de date de la ligne : le jour donné, ou `null` pour la retirer. Rien n'est écrit

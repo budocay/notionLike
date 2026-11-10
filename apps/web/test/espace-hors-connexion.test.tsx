@@ -386,7 +386,10 @@ function elementsDe(texte: string, nom: string): Element[] {
 }
 
 const SOURCES = lireDossier("src");
-const FOURNISSEURS_D_INDISPONIBLE = ["src/interface/EcranDUnEspace.tsx"];
+const FOURNISSEURS_D_INDISPONIBLE = [
+  "src/interface/EcranDUnEspace.tsx",
+  "src/vues-de-table/calendrier/VueCalendrier.tsx",
+];
 const DEFINITION_DE_BOUTON = "src/interface/composants/Espaces.tsx";
 
 // Un `{...spread}` sur un `<Bouton>` : la liste fermée des fichiers qui le font. Le type de `Bouton`
@@ -411,7 +414,7 @@ function deployeursSurBouton(sources: ReadonlyMap<string, string>): string[] {
 }
 
 describe("couture de la prop indisponible de Bouton", () => {
-  it("F-036-AC5 F-036-AC11 F-036-AC10 seul EcranDUnEspace fournit `indisponible` à un `<Bouton …>` (une ou plusieurs lignes) ; les `{...spread}` sur un `<Bouton>` sont ceux d'une liste fermée qui ne nomme pas la prop ; un fichier de plus fait échouer ce test en le nommant", () => {
+  it("F-036-AC5 F-036-AC11 F-036-AC10 seuls EcranDUnEspace et VueCalendrier (les mois aux bornes) fournissent `indisponible` à un `<Bouton …>` (une ou plusieurs lignes) ; les `{...spread}` sur un `<Bouton>` sont ceux d'une liste fermée qui ne nomme pas la prop ; un fichier de plus fait échouer ce test en le nommant", () => {
     const compte = [...SOURCES].reduce(
       (total, [chemin, texte]) =>
         chemin === DEFINITION_DE_BOUTON

@@ -1,6 +1,6 @@
 // Les dates que visent les commandes du calendrier (F-021-AC11, AC12), sans React ni Yjs : le jour
 // qu'un pas de jours désigne, le refus d'une date saisie, la date déjà écrite. Les écritures dans le
-// document sont à `ecritures-du-calendrier.ts` ; les pas et leurs touches, à `pas-du-calendrier.ts`.
+// document sont à `calendrier/ecritures-du-calendrier.ts` ; les pas et leurs touches, à `pas-du-calendrier.ts`.
 import type { LigneLue } from "@notionlike/document";
 
 import { decaler, estUnJour } from "./jours.ts";

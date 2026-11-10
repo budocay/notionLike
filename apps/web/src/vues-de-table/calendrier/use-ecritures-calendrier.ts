@@ -5,14 +5,14 @@ import type { DocumentTable, LigneLue, TypeDeColonne } from "@notionlike/documen
 
 import { creerUneColonne } from "../actions.ts";
 import { dateDejaEcrite, jourVise, type PasDeJours } from "./dates-visees.ts";
-import { creerUneLigneDuJour, ecrireLaDate, supprimerLaLigne } from "../ecritures-du-calendrier.ts";
+import { creerUneLigneDuJour, ecrireLaDate, supprimerLaLigne } from "./ecritures-du-calendrier.ts";
 import type { Surveillance } from "../ecritures.ts";
 import { decomposer } from "./jours.ts";
 import type { ModeleDuCalendrier } from "./modele-calendrier.ts";
 import { jourDeLaLigne } from "./repartition.ts";
 import { annonceDeplacee, annonceSansDate, HORS_DES_BORNES } from "./textes-calendrier.ts";
 import type { NavigationDuCalendrier } from "./use-navigation-du-calendrier.ts";
-import { type Saisie, useSaisieDuTitre } from "../use-saisie-du-titre.ts";
+import { type Saisie, useSaisieDuTitre } from "./use-saisie-du-titre.ts";
 import type { SuiviDuFocus } from "./use-suivi-du-focus.ts";
 
 export interface EcrituresDuCalendrier {

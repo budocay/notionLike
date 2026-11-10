@@ -313,6 +313,28 @@ function BoiteDuCalendrierOuverte({
 
 // ── Écran ────────────────────────────────────────────────────────────────────────────────────────
 
+/** Un mois à la borne reste atteignable au clavier, dit indisponible avec sa raison, sans effet. */
+function BoutonDeMois({
+  libelle,
+  disponible,
+  surActivation,
+}: {
+  readonly libelle: string;
+  readonly disponible: boolean;
+  readonly surActivation: () => void;
+}): ReactElement {
+  return disponible ? (
+    <Bouton libelle={libelle} surActivation={surActivation} />
+  ) : (
+    <Bouton
+      libelle={libelle}
+      indisponible
+      raison={LIMITE_DU_CALENDRIER}
+      surActivation={surActivation}
+    />
+  );
+}
+
 function Outils({ vue }: { readonly vue: Vue }): ReactElement {
   const { commandes } = vue;
   const dateVisee = vue.modele.dateVisee;
@@ -321,17 +343,15 @@ function Outils({ vue }: { readonly vue: Vue }): ReactElement {
       {vue.proprietes.selecteur}
       {dateVisee !== undefined && (
         <>
-          <Bouton
+          <BoutonDeMois
             libelle={MOIS_PRECEDENT}
-            raison={vue.precedentDisponible ? undefined : LIMITE_DU_CALENDRIER}
-            resterFocalisable
+            disponible={vue.precedentDisponible}
             surActivation={commandes.moisPrecedent}
           />
           <Bouton libelle={AUJOURD_HUI} surActivation={commandes.aujourdhui} />
-          <Bouton
+          <BoutonDeMois
             libelle={MOIS_SUIVANT}
-            raison={vue.suivantDisponible ? undefined : LIMITE_DU_CALENDRIER}
-            resterFocalisable
+            disponible={vue.suivantDisponible}
             surActivation={commandes.moisSuivant}
           />
           <TitreDuMois texte={titreDuMois(vue.navigation.mois)} />

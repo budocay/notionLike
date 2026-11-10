@@ -84,11 +84,6 @@ interface ProprietesDeBase {
   /** Raison d'une action permise mais momentanément impossible : le bouton est désactivé (AC29). */
   readonly raison?: string | undefined;
   readonly desactive?: boolean | undefined;
-  /**
-   * Avec une `raison`, le bouton reste focalisable : il est dit indisponible par `aria-disabled`, sans
-   * `disabled` natif, et son activation n'a aucun effet (le focus n'est pas perdu à la borne).
-   */
-  readonly resterFocalisable?: boolean | undefined;
   readonly type?: "button" | "submit" | undefined;
   readonly refBouton?: Ref<HTMLButtonElement> | undefined;
   /** Hors de l'ordre de tabulation (-1) : un arrêt d'une composition à flèches (F-020-AC15). */
@@ -110,9 +105,7 @@ type ProprietesBouton = ProprietesDeBase &
 export function Bouton(props: ProprietesBouton): ReactElement {
   const idRaison = useId();
   const raison = props.raison;
-  // Deux voies vers le même état : `indisponible` (F-036, typé avec `raison`) et `resterFocalisable` (F-021).
-  const sansEffet =
-    raison !== undefined && (props.indisponible === true || props.resterFocalisable === true);
+  const sansEffet = raison !== undefined && props.indisponible === true;
   return (
     <>
       <button

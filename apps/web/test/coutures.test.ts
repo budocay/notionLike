@@ -930,7 +930,7 @@ const MODULES_QUI_LISENT_LE_DOCUMENT: Readonly<Record<string, string>> = {
     "apps/web/test/vues-de-table/kanban-ecran.test.tsx",
   "apps/web/src/vues-de-table/use-reglages.ts": "apps/web/test/vues-de-table/reglages.test.tsx",
   // F-021 : la vue calendrier de la table, atteinte par l'écran de table que ses tests rendent.
-  "apps/web/src/vues-de-table/ecritures-du-calendrier.ts":
+  "apps/web/src/vues-de-table/calendrier/ecritures-du-calendrier.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
   "apps/web/src/vues-de-table/calendrier/assemblage-des-commandes.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
@@ -950,7 +950,7 @@ const MODULES_QUI_LISENT_LE_DOCUMENT: Readonly<Record<string, string>> = {
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
   "apps/web/src/vues-de-table/calendrier/use-menu-calendrier.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
-  "apps/web/src/vues-de-table/use-saisie-du-titre.ts":
+  "apps/web/src/vues-de-table/calendrier/use-saisie-du-titre.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
   "apps/web/src/vues-de-table/calendrier/use-suivi-du-focus.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",

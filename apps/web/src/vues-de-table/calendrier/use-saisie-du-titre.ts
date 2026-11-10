@@ -4,10 +4,10 @@
 import type { DocumentTable, IdLigne, LigneLue } from "@notionlike/document";
 import { useState } from "react";
 
-import type { Surveillance } from "./ecritures.ts";
-import type { ModeleDuCalendrier } from "./calendrier/modele-calendrier.ts";
-import type { SuiviDuFocus } from "./calendrier/use-suivi-du-focus.ts";
-import { validerLeChamp, valeurDe } from "./valider.ts";
+import type { Surveillance } from "../ecritures.ts";
+import type { ModeleDuCalendrier } from "./modele-calendrier.ts";
+import type { SuiviDuFocus } from "./use-suivi-du-focus.ts";
+import { validerLeChamp, valeurDe } from "../valider.ts";
 
 export interface SaisieDuTitre {
   readonly ligne: IdLigne;

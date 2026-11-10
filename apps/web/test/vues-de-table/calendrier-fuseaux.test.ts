@@ -16,7 +16,7 @@ import {
 } from "../../src/vues-de-table/calendrier/jours.ts";
 import { SANS_SURVEILLANCE } from "../../src/vues-de-table/ecritures.ts";
 import { jourVise } from "../../src/vues-de-table/calendrier/dates-visees.ts";
-import { ecrireLaDate } from "../../src/vues-de-table/ecritures-du-calendrier.ts";
+import { ecrireLaDate } from "../../src/vues-de-table/calendrier/ecritures-du-calendrier.ts";
 import { type ColonneDeDate, repartir } from "../../src/vues-de-table/calendrier/repartition.ts";
 import { oracle, verifierLEnumeration } from "./aides-enumeration-jours.ts";
 import { FUSEAUX, rendreLeFuseau, sous } from "./aides-fuseaux.ts";

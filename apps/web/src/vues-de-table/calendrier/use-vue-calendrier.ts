@@ -23,7 +23,7 @@ import {
 } from "./use-navigation-du-calendrier.ts";
 import { useEcrituresDuCalendrier } from "./use-ecritures-calendrier.ts";
 import { type MenuDuCalendrier, useMenuDuCalendrier } from "./use-menu-calendrier.ts";
-import type { Saisie } from "../use-saisie-du-titre.ts";
+import type { Saisie } from "./use-saisie-du-titre.ts";
 import { type SuiviDuFocus, useSuiviDuFocus } from "./use-suivi-du-focus.ts";
 
 export { ENTREES_PAR_CASE } from "./use-navigation-du-calendrier.ts";

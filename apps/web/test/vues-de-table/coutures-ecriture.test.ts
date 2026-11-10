@@ -64,7 +64,7 @@ const APPELANTS: Readonly<Record<string, Appelant>> = {
       titre: "F-020-AC7 un titre refusé garde la saisie ouverte",
     },
   },
-  "src/vues-de-table/ecritures-du-calendrier.ts": {
+  "src/vues-de-table/calendrier/ecritures-du-calendrier.ts": {
     symboles: ["ecrireLaValeur"],
     ecriture: {
       fichier: CALENDRIER,
@@ -77,7 +77,7 @@ const APPELANTS: Readonly<Record<string, Appelant>> = {
         "F-021-AC12 le jour visé hors des bornes : commande et raccourci indisponibles, aucune mise à jour",
     },
   },
-  "src/vues-de-table/use-saisie-du-titre.ts": {
+  "src/vues-de-table/calendrier/use-saisie-du-titre.ts": {
     symboles: ["validerLeChamp"],
     ecriture: {
       fichier: CALENDRIER,

@@ -96,7 +96,7 @@ const IMPORTATEURS_DU_DOCUMENT = [
   "src/vues-de-table/calendrier/VueCalendrier.tsx",
   "src/vues-de-table/calendrier/MenuDuCalendrier.tsx",
   "src/vues-de-table/calendrier/dates-visees.ts",
-  "src/vues-de-table/ecritures-du-calendrier.ts",
+  "src/vues-de-table/calendrier/ecritures-du-calendrier.ts",
   "src/vues-de-table/calendrier/assemblage-des-commandes.ts",
   "src/vues-de-table/calendrier/modele-calendrier.ts",
   "src/vues-de-table/calendrier/reglages-calendrier.ts",
@@ -105,7 +105,7 @@ const IMPORTATEURS_DU_DOCUMENT = [
   "src/vues-de-table/calendrier/repli-calendrier.ts",
   "src/vues-de-table/calendrier/use-ecritures-calendrier.ts",
   "src/vues-de-table/calendrier/use-menu-calendrier.ts",
-  "src/vues-de-table/use-saisie-du-titre.ts",
+  "src/vues-de-table/calendrier/use-saisie-du-titre.ts",
   "src/vues-de-table/calendrier/use-suivi-du-focus.ts",
   "src/vues-de-table/calendrier/use-vue-calendrier.ts",
   // F-020 : la vue kanban.
