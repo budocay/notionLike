@@ -17,7 +17,7 @@ import { keydownHandler } from "@tiptap/pm/keymap";
 import { AttrStep } from "@tiptap/pm/transform";
 import type { EditorView } from "@tiptap/pm/view";
 
-import { gestionnaireDAnnulation } from "./deplacement-de-bloc.ts";
+import { gestionnaireDAnnulation } from "./liaison.ts";
 import { langageAdmis } from "./langages.ts";
 import { BLOC_CODE } from "./commandes-de-bloc.ts";
 import {
@@ -357,28 +357,19 @@ function sortieParEntree(editeur: Editor, lue: SelectionDuBlocCode): boolean {
   if (lue.ancre !== lue.tete || lue.tete !== texte.length || fin === null) {
     return false;
   }
-  const sortir = (chaine: ReturnType<Editor["chain"]>): boolean =>
-    chaine
-      .command(({ tr }) => {
-        tr.delete(lue.debut + fin.index, lue.debut + texte.length).setMeta(
-          PARAGRAPHE_DE_FIN,
-          "code",
-        );
-        return true;
-      })
-      .exitCode()
-      .run();
-  // `run()` envoie la transaction même si une commande de la chaîne échoue : la sortie est donc
-  // d'abord essayée à blanc, et rien n'est envoyé si le parent n'admet pas de paragraphe ici ; la
-  // touche garde alors le saut de ligne de F-033-AC18, en une seule écriture. L'échec de l'essai est
-  // inatteignable avec le schéma actuel (tout parent admet un paragraphe) : garde pour un schéma futur.
-  if (!sortir(editeur.can().chain())) {
-    return false;
-  }
-  // Mod+Z défait la sortie seule (texte remis, paragraphe retiré), pas les Entrée qui la précèdent
-  // dans la même capture d'annulation (F-040-AC4, « en une seule étape »).
+  // Mod+Z défait la sortie seule (texte remis, paragraphe retiré), ni les Entrée qui la précèdent ni
+  // la frappe qui la suit (F-040-AC4, « en une seule étape ») : la capture est close avant et après.
   gestionnaireDAnnulation(editeur.state)?.stopCapturing();
-  return sortir(editeur.chain());
+  const sortie = editeur
+    .chain()
+    .command(({ tr }) => {
+      tr.delete(lue.debut + fin.index, lue.debut + texte.length).setMeta(PARAGRAPHE_DE_FIN, "code");
+      return true;
+    })
+    .exitCode()
+    .run();
+  gestionnaireDAnnulation(editeur.state)?.stopCapturing();
+  return sortie;
 }
 
 /**

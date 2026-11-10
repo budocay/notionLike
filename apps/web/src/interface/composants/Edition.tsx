@@ -116,29 +116,25 @@ function refuserUnFichier(evenement: DragEvent<HTMLElement>): void {
  */
 function ZoneDeFinDePage(props: FinDePageAffichee): ReactElement {
   const ligne = props.ligne && <div data-ligne-de-fin="" className={EDITION.ligneDeFin} />;
+  const communs = {
+    role: "presentation",
+    "aria-hidden": true,
+    "data-fin-de-page": "",
+    onDragOver: refuserUnFichier,
+    onDrop: refuserUnFichier,
+  } as const;
   if (props.surActivation === undefined) {
     return (
-      <div
-        role="presentation"
-        aria-hidden="true"
-        data-fin-de-page=""
-        className={EDITION.finDePageInerte}
-        onDragOver={refuserUnFichier}
-        onDrop={refuserUnFichier}
-      >
+      <div {...communs} className={EDITION.finDePageInerte}>
         {ligne}
       </div>
     );
   }
   return (
     <div
-      role="presentation"
-      aria-hidden="true"
-      data-fin-de-page=""
+      {...communs}
       className={EDITION.finDePage}
       onMouseDown={(evenement) => evenement.preventDefault()}
-      onDragOver={refuserUnFichier}
-      onDrop={refuserUnFichier}
       onClick={props.surActivation}
     >
       {ligne}

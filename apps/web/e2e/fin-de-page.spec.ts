@@ -6,9 +6,8 @@
 // dans la zone dessous donne un paragraphe où `fin` est saisi ; un troisième, un `tap` donne `toucher`.
 // Rechargement : la page porte exactement ces blocs. Hors des hooks tant que D-003 n'est pas levée.
 // À la main, par le dev (H5) : le clavier virtuel sur un appareil tactile réel.
-// Un seul parcours, comme la spec : un contexte tactile (`hasTouch`) où `click()` reste une souris et
-// `tap()` est le toucher. Le geste se porte tout en bas de la zone, dans l'espace vide sous le
-// dernier bloc, et non au centre : c'est ce qui prouve qu'elle atteint le bas de la page.
+// Le geste se porte tout en bas de la zone, dans l'espace vide sous le dernier bloc, et non au
+// centre : c'est ce qui prouve qu'elle atteint le bas de la page.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { contexteTactile } from "./aides-ecrans.ts";

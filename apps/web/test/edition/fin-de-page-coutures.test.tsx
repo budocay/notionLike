@@ -177,7 +177,7 @@ const CONSOMMATEURS: Readonly<Record<string, Consommateur>> = {
   },
   "le menu slash de F-005-AC18": {
     fichiers: ["src/edition/menu-slash.ts"],
-    test: "F-040-AC5 menu slash (F-005-AC18)",
+    test: "F-040-AC5 le menu slash ne s'ouvre pas dans un bloc code",
     exerce: [/menuSlash\(\)/, /presser\("Enter"\)/],
   },
   "la barre de blocs": {
@@ -256,7 +256,7 @@ describe("couture : Entrée et sortie du bloc code (F-040-AC7)", () => {
       'it("F-040-AC4 `{ test }` puis Entrée trois fois : titre seul", () => {',
       "  expect(1).toBe(1);",
       "});",
-      'it("F-040-AC5 menu slash (F-005-AC18) : exerce", () => {',
+      'it("F-040-AC5 le menu slash ne s\'ouvre pas dans un bloc code : exerce", () => {',
       "  menuSlash();",
       '  presser("Enter");',
       "});",

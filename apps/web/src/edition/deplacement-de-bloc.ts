@@ -13,6 +13,8 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 
+import { gestionnaireDAnnulation } from "./liaison.ts";
+
 export type SensDuDeplacement = "monter" | "descendre";
 
 /** Position, dans le document, du début du bloc de premier niveau d'indice `indice`. */
@@ -22,28 +24,6 @@ export function debutDuBloc(document: NoeudProseMirror, indice: number): number 
     position += document.child(rang).nodeSize;
   }
   return position;
-}
-
-// Clé du greffon d'annulation de la liaison Yjs (`new PluginKey("y-undo")`) : l'état d'un greffon
-// est rangé dans l'état de l'éditeur sous sa clé.
-const CLE_DE_L_ANNULATION = "y-undo$";
-
-interface GestionnaireDAnnulation {
-  stopCapturing(): void;
-}
-
-export function gestionnaireDAnnulation(etat: EditorState): GestionnaireDAnnulation | undefined {
-  const greffon: unknown = Reflect.get(etat, CLE_DE_L_ANNULATION);
-  if (typeof greffon !== "object" || greffon === null || !("undoManager" in greffon)) {
-    return undefined;
-  }
-  const gestionnaire = greffon.undoManager;
-  return typeof gestionnaire === "object" &&
-    gestionnaire !== null &&
-    "stopCapturing" in gestionnaire &&
-    typeof gestionnaire.stopCapturing === "function"
-    ? (gestionnaire as GestionnaireDAnnulation)
-    : undefined;
 }
 
 /**

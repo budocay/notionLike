@@ -27,11 +27,12 @@ import {
   placerLeCurseurALaFinDe,
   placerLeCurseurAuDebutDe,
   placerLeCurseurDansLeDernierBloc,
+  poserLaComposition,
+  prisParLesGestionnaires,
   recevoirDUneReplique,
   presser,
   presserAvecMod,
   type Replique,
-  refuserLaSortieDuBlocCode,
   selectionDansLeBloc,
   selectionnerDansLeBloc,
   selectionnerLeBlocEntier,
@@ -39,9 +40,8 @@ import {
   zoneDeSaisie,
 } from "./aides-edition.tsx";
 
-/** Ce que le test lit de l'éditeur monté : ses écoutes `transaction` et sa destruction. */
+/** Ce que le test lit de l'éditeur monté : ses écoutes et sa destruction. */
 interface EditeurEspionne {
-  off: (evenement: string, ecoute: unknown) => unknown;
   destroy: () => void;
   callbacks: Record<string, unknown[] | undefined>;
 }
@@ -364,6 +364,21 @@ describe("Entrée trois fois en fin de bloc code (F-040-AC4, AC5)", () => {
     expect(lu(doc)).toBe("<codeblock>ab\n\n</codeblock>");
   });
 
+  it("F-040-AC4 Mod+Z défait la sortie seule : la frappe qui la suit est une étape à part, le texte écrit après la sortie part le premier", () => {
+    const { doc } = dansUnBloc("ab");
+    presser("Enter");
+    presser("Enter");
+    presser("Enter");
+    taper("suite");
+    expect(lu(doc)).toBe("<codeblock>ab</codeblock><paragraph>suite</paragraph>");
+
+    annuler();
+    expect(lu(doc)).toBe("<codeblock>ab</codeblock><paragraph></paragraph>");
+    annuler();
+
+    expect(lu(doc)).toBe("<codeblock>ab\n\n</codeblock>");
+  });
+
   it("F-040-AC4 dans un bloc code d'un élément de liste, le paragraphe est dans cet élément, l'élément n'est pas coupé", () => {
     const { doc } = monterLEditeur(
       documentForge(liste("bulletList", bloc("paragraph", "puce"), bloc("codeBlock", "ab"))),
@@ -379,18 +394,6 @@ describe("Entrée trois fois en fin de bloc code (F-040-AC4, AC5)", () => {
       "<bulletlist><listitem><paragraph>puce</paragraph><codeblock>ab</codeblock><paragraph></paragraph></listitem></bulletlist>",
     );
     expect(blocDuCurseur()).toEqual({ noeud: "paragraph", texte: "" });
-  });
-
-  it("F-040-AC4 si la sortie est impossible à cet endroit, rien n'est envoyé par la sortie : Entrée garde le saut de ligne de F-033-AC18, en une seule écriture au bon endroit", () => {
-    const { doc, emises } = dansUnBloc("ab\n\n");
-    refuserLaSortieDuBlocCode();
-    const avant = emises.length;
-
-    presser("Enter");
-
-    expect(lu(doc)).toBe("<codeblock>ab\n\n\n</codeblock>");
-    expect(emises.length - avant).toBe(1);
-    expect(blocDuCurseur()).toEqual({ noeud: "codeBlock", texte: "ab\n\n\n" });
   });
 
   it("F-040-AC5 `a` + Entrée + Entrée : les deux sauts restent dans le bloc, aucun bloc créé ; une seule ligne vide finale ou aucune : Entrée insère un saut de ligne", () => {
@@ -430,7 +433,7 @@ describe("Entrée trois fois en fin de bloc code (F-040-AC4, AC5)", () => {
     expect(lu(doc)).toBe("<codeblock>ab\n</codeblock>");
   });
 
-  it("F-040-AC5 menu slash (F-005-AC18) : il ne s'ouvre jamais dans un bloc code, où seule la sortie par Entrée existe ; les trois Entrée y sortent donc du bloc sans que le menu intervienne", async () => {
+  it("F-040-AC5 le menu slash ne s'ouvre pas dans un bloc code, donc ne dispute pas Entrée à la sortie : les trois Entrée sortent du bloc", async () => {
     const { doc } = dansUnBloc("/");
     await laisserLeMenuSuivre();
     expect(menuSlash()).toBeNull();
@@ -442,17 +445,29 @@ describe("Entrée trois fois en fin de bloc code (F-040-AC4, AC5)", () => {
     expect(lu(doc)).toBe("<codeblock>/</codeblock><paragraph></paragraph>");
   });
 
-  it("F-040-AC5 composition en cours : Entrée n'est prise ni pour sortir ni pour insérer", () => {
+  it("F-040-AC5 composition en cours : la vue écarte Entrée, et sans cette garde de la vue la sortie ne se fait pas non plus (gardes de `selectionPrise`)", () => {
     const { doc } = dansUnBloc("ab\n\n");
     const editeur = zoneDeSaisie();
     act(() => {
       editeur.dispatchEvent(new CompositionEvent("compositionstart", { bubbles: true }));
     });
 
-    const traitee = presser("Enter", { isComposing: true });
-
-    expect(traitee).toBe(false);
+    // Chemin de la vue : sa garde de composition écarte la touche avant tout gestionnaire.
+    const parLaVue = presser("Enter", { isComposing: true });
+    expect(parLaVue).toBe(false);
     expect(lu(doc)).toBe("<codeblock>ab\n\n</codeblock>");
+    act(() => {
+      editeur.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
+    });
+
+    // Chemin des gestionnaires de l'application, sans la garde de la vue : seule la garde de
+    // l'application (`view.composing`) empêche la sortie ; sans elle, un paragraphe naîtrait.
+    poserLaComposition(true);
+    prisParLesGestionnaires("Enter");
+    poserLaComposition(false);
+
+    expect(lu(doc)).not.toContain("<paragraph>");
+    expect(lu(doc).startsWith("<codeblock>ab\n\n")).toBe(true);
   });
 
   it("F-040-AC5 F-040-AC6 éditeur en lecture seule : Entrée n'est pas prise et rien n'est écrit", () => {
@@ -632,22 +647,24 @@ describe("convergence de deux répliques (F-040-AC8)", () => {
 });
 
 describe("annonces (F-040-AC9)", () => {
-  it("F-040-AC9 au démontage, une écoute `transaction` de moins est posée à la destruction de l'éditeur qu'avant le démontage : celle des annonces est retirée par son arrêt, avant la destruction", () => {
+  it("F-040-AC9 au démontage, les écoutes `transaction` et `blur` des annonces sont retirées par leur arrêt, avant la destruction de l'éditeur", () => {
     monterLEditeur(documentForge(bloc("codeBlock", "x")));
     const editeur = (zoneDeSaisie() as HTMLElement & { editor: EditeurEspionne }).editor;
-    const avant = (editeur.callbacks.transaction ?? []).length;
-    const comptes: number[] = [];
+    const ecoutes = (nom: string): number => (editeur.callbacks[nom] ?? []).length;
+    const avant = { transaction: ecoutes("transaction"), blur: ecoutes("blur") };
+    const comptes: { transaction: number; blur: number }[] = [];
     const detruire = editeur.destroy.bind(editeur);
     vi.spyOn(editeur, "destroy").mockImplementation(() => {
-      comptes.push((editeur.callbacks.transaction ?? []).length);
+      comptes.push({ transaction: ecoutes("transaction"), blur: ecoutes("blur") });
       detruire();
     });
 
     cleanup();
 
-    // À la destruction, l'écoute des annonces est déjà retirée : une de moins qu'au montage.
+    // À la destruction, chaque écoute des annonces est déjà retirée : une de moins qu'au montage.
     expect(comptes).toHaveLength(1);
-    expect(comptes[0]).toBeLessThan(avant);
+    expect(comptes[0]?.transaction).toBe(avant.transaction - 1);
+    expect(comptes[0]?.blur).toBe(avant.blur - 1);
   });
 
   it("F-040-AC9 un clic dans la zone sans que l'éditeur ait eu le focus : la région d'état naît vide puis dit le texte au rendu suivant, pour être lue", () => {
