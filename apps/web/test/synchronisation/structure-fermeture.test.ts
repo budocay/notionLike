@@ -1,5 +1,11 @@
 // F-054-AC7 : les fichiers qui démarrent un serveur d'essai dans beforeAll le ferment dans afterAll
 // sous la même garde, pour qu'un beforeAll en échec laisse voir son erreur d'origine (F-054-AC6).
+//
+// Procédures de F-054 portées par ce périmètre (relevés dans MEMORY/features/F-054.md) :
+// F-054-AC2 pire temps sur 10 exécutions sous charge, F-054-AC8 fichiers modifiés repassés,
+// F-054-AC11 diff limité aux délais, commentaires de délai, gardes d'afterAll et titre de
+// F-017-AC25 (témoin : CARTES_PAR_PAGE passée à 101 fait échouer F-020-AC8 par son assertion),
+// F-054-AC14 protocole de marge, F-054-AC15 aucun des quatre tests du crochet Stop au-delà de 5 s.
 import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";

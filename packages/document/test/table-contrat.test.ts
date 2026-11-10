@@ -200,6 +200,7 @@ describe("paquets qui dépendent du document", () => {
     expect(dependantsDuPaquet(essais)).toEqual(["apps/x", "packages/y"]);
   });
 
+  // F-054-AC12 : F-017-AC25 amendé, « et ses tests » retiré du titre ; l'oracle est inchangé.
   it("F-017-AC25 F-018-AC8 exactement apps/server et apps/web en dépendent : chacun passe sa vérification de types", () => {
     const manifestes = manifestesDuWorkspace();
     const dependants = dependantsDuPaquet(manifestes);
