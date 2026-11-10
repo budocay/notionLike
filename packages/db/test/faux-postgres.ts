@@ -10,6 +10,9 @@ export interface FauxPostgres {
   // d'arrivée : `Q` pour une requête simple, `P`, `B`, `D`, `E`, `S` pour une requête paramétrée,
   // `X` pour l'adieu du pilote.
   readonly messagesRecus: readonly string[];
+  // Connexions actuellement ouvertes, et plus grand nombre atteint depuis le démarrage.
+  readonly connexionsOuvertes: number;
+  readonly pic: number;
   seTaire(): void;
   couper(): void;
   arreter(): Promise<void>;
@@ -121,10 +124,12 @@ export async function demarrerFauxPostgres(
   { neFermeJamais = false }: { readonly neFermeJamais?: boolean } = {},
 ): Promise<FauxPostgres> {
   const connexions = new Set<Socket>();
+  let pic = 0;
   const reglages: Reglages = { neFermeJamais, messagesRecus: [], muet: false };
 
   const serveur = createServer({ allowHalfOpen: neFermeJamais }, (connexion) => {
     connexions.add(connexion);
+    pic = Math.max(pic, connexions.size);
     connexion.on("close", () => connexions.delete(connexion));
     servir(connexion, reglages);
   });
@@ -139,6 +144,12 @@ export async function demarrerFauxPostgres(
   return {
     url: `postgres://essai:${motDePasse}@${HOTE}:${port}/essai`,
     messagesRecus: reglages.messagesRecus,
+    get connexionsOuvertes() {
+      return connexions.size;
+    },
+    get pic() {
+      return pic;
+    },
     seTaire: () => {
       reglages.muet = true;
     },

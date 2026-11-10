@@ -1,6 +1,5 @@
 // Accès à la base (ADR-0005). `Pilote` est la couture entre les deux moteurs : le pilote `pg`
 // en production, PGlite dans les tests (`test/base-embarquee.ts`). Il reste interne au paquet.
-import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
@@ -28,6 +27,8 @@ export interface Base {
 
 export interface Pilote {
   readonly db: Base["db"];
+  // Sonde bornée par le délai ; hors délai, elle ne garde aucune connexion (F-049-AC9, AC10).
+  sonder(): Promise<void>;
   // Applique, dans une seule transaction, les migrations du dossier qui ne le sont pas encore (H13).
   appliquerMigrations(dossier: string): Promise<void>;
   fermer(): Promise<void>;
@@ -62,7 +63,7 @@ export function creerBase(pilote: Pilote): Base {
   let fermeture: Promise<void> | undefined;
   return {
     db: pilote.db,
-    sonder: () => sonderDansLeDelai(() => pilote.db.execute(sql`select 1`)),
+    sonder: () => pilote.sonder(),
     fermer: () => (fermeture ??= pilote.fermer()),
   };
 }
@@ -80,6 +81,39 @@ function fermerLaReserve(reserve: Pool, empruntees: ReadonlySet<PoolClient>): Pr
   return fermeture;
 }
 
+// La sonde emprunte une connexion à elle. À l'échéance, cette connexion est détruite (`release(true)`
+// retire le client de la réserve et coupe sa socket, requête en vol comprise) : la réserve n'en
+// garde aucune, et la sonde suivante en ouvre une neuve. Au plus une connexion par sonde en cours.
+function sonderSurUneConnexionDediee(reserve: Pool): Promise<void> {
+  let connexion: PoolClient | undefined;
+  let abandonnee = false;
+  return sonderDansLeDelai(
+    async () => {
+      const empruntee = await reserve.connect();
+      if (abandonnee) {
+        empruntee.release(true);
+        return;
+      }
+      connexion = empruntee;
+      try {
+        await empruntee.query("select 1");
+      } catch (cause) {
+        if (!abandonnee) {
+          empruntee.release(true);
+        }
+        throw cause;
+      }
+      if (!abandonnee) {
+        empruntee.release();
+      }
+    },
+    () => {
+      abandonnee = true;
+      connexion?.release(true);
+    },
+  );
+}
+
 export function ouvrirPilotePg(url: string): Pilote {
   exigerUneUrlPostgres(url);
   const reserve = new Pool({ connectionString: url, connectionTimeoutMillis: DELAI_SONDE_MS });
@@ -90,6 +124,7 @@ export function ouvrirPilotePg(url: string): Pilote {
   const db = drizzle(reserve, { schema: schemaComptes });
   return {
     db,
+    sonder: () => sonderSurUneConnexionDediee(reserve),
     appliquerMigrations: (dossier) => migrate(db, { migrationsFolder: dossier }),
     fermer: () => fermerLaReserve(reserve, empruntees),
   };

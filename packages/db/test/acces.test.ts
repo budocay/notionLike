@@ -15,6 +15,9 @@ import {
 const MOT_DE_PASSE = "mot-de-passe-de-test";
 const DELAI_MAXIMAL_DU_CAS_MS = 10_000;
 const ATTENTE_DE_LA_COUPURE_MS = 200;
+const DELAI_DE_LA_SONDE_MS = 2000;
+// Délai des tests lents (F-035 H2, F-054) : la sonde hors délai attend 2 s réelles, la machine peut être chargée.
+const DELAI_D_UN_TEST_LENT_MS = 12_000;
 const ATTENTE_MAXIMALE_DE_LA_FERMETURE_MS = 1000;
 // Chaque base embarquée est une instance PGlite neuve. La première du fichier compile le
 // WebAssembly et fait un initdb : 1,6 à 5,6 s mesurés seul sur 4 CPU, plusieurs fois plus quand
@@ -235,44 +238,52 @@ describe("accès par le pilote pg", () => {
     DELAI_MAXIMAL_DU_CAS_MS,
   );
 
-  // La sonde ignore l'issue de sa requête : la promesse du pilote `pg` est relevée sur la réserve
-  // (`Pool.prototype.query`, que Drizzle appelle), sans rien changer à ce qu'elle fait.
   it(
-    "F-008-AC17 après la fermeture, la requête restée en vol d'une sonde hors délai est rejetée",
+    "F-049-AC9 hors délai, la sonde lève sonde-hors-delai et la connexion qu'elle tenait est fermée côté base",
     async () => {
-      const requetesDeLaReserve = vi.spyOn(Pool.prototype, "query");
       const faux = await demarrerFauxPostgres(MOT_DE_PASSE);
       const base = ouvrirBase(faux.url);
       try {
         await expect(base.sonder()).resolves.toBeUndefined();
         faux.seTaire();
+
         expect((await echecDe(base.sonder())).code).toBe("sonde-hors-delai");
-        const derniere = requetesDeLaReserve.mock.results.at(-1);
-        expect(derniere?.type).toBe("return");
-        const issueDeLaRequete = Promise.resolve(derniere?.value as unknown).then(
-          () => "aboutie",
-          (erreur: unknown) => erreur,
-        );
-        expect(await Promise.race([issueDeLaRequete, attendre(0).then(() => "en vol")])).toBe(
-          "en vol",
-        );
 
-        void base.fermer();
-        const issue = await Promise.race([
-          issueDeLaRequete,
-          attendre(ATTENTE_MAXIMALE_DE_LA_FERMETURE_MS).then(() => "toujours en vol"),
-        ]);
-
-        expect(issue).toBeInstanceOf(Error);
-        expect((issue as Error).message).toBe("Connection terminated");
-        expect(faux.messagesRecus).toEqual(["Q", "Q"]);
+        await vi.waitFor(() => expect(faux.connexionsOuvertes).toBe(0));
       } finally {
-        requetesDeLaReserve.mockRestore();
-        await faux.arreter();
         await base.fermer();
+        await faux.arreter();
       }
     },
-    DELAI_MAXIMAL_DU_CAS_MS,
+    DELAI_D_UN_TEST_LENT_MS,
+  );
+
+  it(
+    "F-049-AC10 dix sondes consécutives hors délai n'ouvrent jamais plus d'une connexion à la fois",
+    async () => {
+      const faux = await demarrerFauxPostgres(MOT_DE_PASSE);
+      const base = ouvrirBase(faux.url);
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      try {
+        faux.seTaire();
+        for (let rang = 1; rang <= 10; rang += 1) {
+          const sonde = echecDe(base.sonder());
+          await vi.waitFor(() =>
+            expect(faux.messagesRecus.filter((m) => m === "Q")).toHaveLength(rang),
+          );
+          await vi.advanceTimersByTimeAsync(DELAI_DE_LA_SONDE_MS);
+          expect((await sonde).code).toBe("sonde-hors-delai");
+          await vi.waitFor(() => expect(faux.connexionsOuvertes).toBe(0));
+        }
+
+        expect(faux.pic).toBe(1);
+      } finally {
+        vi.useRealTimers();
+        await base.fermer();
+        await faux.arreter();
+      }
+    },
+    DELAI_D_UN_TEST_LENT_MS,
   );
 
   it("F-008-AC3 des connexions inactives coupées ne lèvent aucune exception non interceptée et la sonde suivante aboutit", async () => {

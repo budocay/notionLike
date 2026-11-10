@@ -1,11 +1,13 @@
 // Base PostgreSQL embarquée des tests (ADR-0005, F-008-AC18) : une instance PGlite en mémoire
 // par appel, jamais partagée, sans fichier ni port. PGlite n'entre que par la couture `Pilote`.
 import { PGlite } from "@electric-sql/pglite";
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 
 import { creerBase, schemaComptes, type Base, type Pilote } from "../src/acces.ts";
 import { DOSSIER_MIGRATIONS } from "../src/migration.ts";
+import { sonderDansLeDelai } from "../src/sonde.ts";
 
 export interface BaseEmbarquee {
   readonly base: Base;
@@ -44,6 +46,7 @@ export async function ouvrirBaseEmbarquee(): Promise<BaseEmbarquee> {
   const db = drizzle(moteur, { schema: schemaComptes });
   const pilote: Pilote = {
     db,
+    sonder: () => sonderDansLeDelai(() => db.execute(sql`select 1`)),
     appliquerMigrations: (dossier) => migrate(db, { migrationsFolder: dossier }),
     fermer: () => moteur.close(),
   };

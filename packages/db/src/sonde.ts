@@ -4,11 +4,16 @@ import { ErreurBase } from "./erreurs.ts";
 
 export const DELAI_SONDE_MS = 2000;
 
-// À l'échéance, la requête reste en vol : elle n'est pas annulée, son issue est ignorée.
-export async function sonderDansLeDelai(requete: () => PromiseLike<unknown>): Promise<void> {
+// À l'échéance, `abandonner` est appelée une fois : elle libère ce que la requête tient (F-049-AC9).
+// Sans elle, la requête reste en vol et son issue est ignorée.
+export async function sonderDansLeDelai(
+  requete: () => PromiseLike<unknown>,
+  abandonner: () => void = () => undefined,
+): Promise<void> {
   let minuterie: NodeJS.Timeout | undefined;
   const echeance = new Promise<never>((_resolve, reject) => {
     minuterie = setTimeout(() => {
+      abandonner();
       reject(new ErreurBase("sonde-hors-delai"));
     }, DELAI_SONDE_MS);
   });
