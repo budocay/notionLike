@@ -8,7 +8,7 @@ import {
   decomposer,
   ecrireLeJour,
   jourDeLaSemaine,
-} from "../../src/vues-de-table/jours.ts";
+} from "../../src/vues-de-table/calendrier/jours.ts";
 
 const MS_PAR_JOUR = 86_400_000;
 const DEBUT = Date.UTC(1899, 11, 25);

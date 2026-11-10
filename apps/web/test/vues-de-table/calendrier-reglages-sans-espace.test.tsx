@@ -3,7 +3,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { useColonneChoisie } from "../../src/vues-de-table/use-reglages-calendrier.ts";
+import { useReglagesDuCalendrier } from "../../src/vues-de-table/calendrier/use-reglages-calendrier.ts";
 
 const ESPACE = "3f2b8c1e-5a4d-4e6f-8a7b-9c0d1e2f3a4b";
 const TABLE = "7a1b2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d";
@@ -14,7 +14,7 @@ describe("réglages du calendrier sans espace connu (F-021-AC6)", () => {
   it("F-021-AC6 sans espace connu, rien n'est lu ni écrit ; l'espace connu, le choix enregistré est relu", () => {
     const { result, rerender } = renderHook(
       ({ idEspace }: { idEspace: string | undefined }) =>
-        useColonneChoisie({ idEspace, idTable: TABLE }),
+        useReglagesDuCalendrier({ idEspace, idTable: TABLE }),
       { initialProps: { idEspace: undefined as string | undefined } },
     );
     expect(result.current[0]).toBeUndefined();
@@ -27,7 +27,7 @@ describe("réglages du calendrier sans espace connu (F-021-AC6)", () => {
     act(() => result.current[1]("autre-colonne"));
     expect(localStorage.length).toBe(1);
 
-    const relu = renderHook(() => useColonneChoisie({ idEspace: ESPACE, idTable: TABLE }));
+    const relu = renderHook(() => useReglagesDuCalendrier({ idEspace: ESPACE, idTable: TABLE }));
     expect(relu.result.current[0]).toBe("autre-colonne");
   });
 });

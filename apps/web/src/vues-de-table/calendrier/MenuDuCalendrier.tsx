@@ -3,9 +3,9 @@
 import type { LigneLue } from "@notionlike/document";
 import type { ReactElement } from "react";
 
-import { type EntreeDeMenu, MenuActions } from "../interface/composants/MenuActions.tsx";
-import { SurfaceFlottante } from "../interface/composants/Table.tsx";
-import { afficherTouches, cleAria, TOUCHES_DE_L_ENTREE } from "../interface/raccourcis.ts";
+import { type EntreeDeMenu, MenuActions } from "../../interface/composants/MenuActions.tsx";
+import { SurfaceFlottante } from "../../interface/composants/Table.tsx";
+import { afficherTouches, cleAria, TOUCHES_DE_L_ENTREE } from "../../interface/raccourcis.ts";
 import { jourVise } from "./dates-visees.ts";
 import { PAS } from "./pas-du-calendrier.ts";
 import {
@@ -22,7 +22,7 @@ import {
   PAS_DE_COLONNE_DE_TITRE,
   RETIRER_LA_DATE,
 } from "./textes-calendrier.ts";
-import { SUPPRIMER_LA_LIGNE } from "./textes.ts";
+import { SUPPRIMER_LA_LIGNE } from "../textes.ts";
 import { ENTREES_PAR_CASE, type VueCalendrier as Vue } from "./use-vue-calendrier.ts";
 
 function deplacementsDeLEntree(vue: Vue, ligne: LigneLue): EntreeDeMenu[] {

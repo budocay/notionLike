@@ -23,23 +23,27 @@ const CONTRATS: readonly (readonly [string, string, readonly string[]])[] = [
   [
     "BoiteNouvelleColonne",
     "Boites.tsx",
-    [`${MODULE}/VueCalendrier.tsx`, `${MODULE}/kanban/VueKanban.tsx`],
+    [`${MODULE}/calendrier/VueCalendrier.tsx`, `${MODULE}/kanban/VueKanban.tsx`],
   ],
-  ["Confirmation", "Boites.tsx", [`${MODULE}/VueCalendrier.tsx`, `${MODULE}/kanban/VueKanban.tsx`]],
+  [
+    "Confirmation",
+    "Boites.tsx",
+    [`${MODULE}/calendrier/VueCalendrier.tsx`, `${MODULE}/kanban/VueKanban.tsx`],
+  ],
   [
     "useAnnonce",
     "use-annonce.ts",
     [
       `${MODULE}/kanban/use-vue-kanban.ts`,
-      `${MODULE}/use-vue-calendrier.ts`,
+      `${MODULE}/calendrier/use-vue-calendrier.ts`,
       `${MODULE}/use-vue-tableau.ts`,
     ],
   ],
-  ["ecouterLeDehors", "menu-de-grille.ts", [`${MODULE}/use-menu-calendrier.ts`]],
+  ["ecouterLeDehors", "menu-de-grille.ts", [`${MODULE}/calendrier/use-menu-calendrier.ts`]],
   [
     "creerUneColonne",
     "actions.ts",
-    [`${MODULE}/kanban/VueKanban.tsx`, `${MODULE}/use-ecritures-calendrier.ts`],
+    [`${MODULE}/kanban/VueKanban.tsx`, `${MODULE}/calendrier/use-ecritures-calendrier.ts`],
   ],
   ["ajouterUneColonne", "actions.ts", [`${MODULE}/Boites.tsx`]],
 ];
@@ -55,7 +59,7 @@ describe("appelants des contrats partagés (F-021)", () => {
   it("F-021-AC7 la boîte de nouvelle colonne reçoit `ajouter` et `fermerLaBoite` de ses appelants, et plus d'objet de la vue Tableau", () => {
     for (const chemin of [
       `${MODULE}/Boites.tsx`,
-      `${MODULE}/VueCalendrier.tsx`,
+      `${MODULE}/calendrier/VueCalendrier.tsx`,
       `${MODULE}/kanban/VueKanban.tsx`,
     ]) {
       const texte = lire(chemin);
@@ -72,9 +76,11 @@ describe("appelants des contrats partagés (F-021)", () => {
       .sort();
     expect(demandeurs).toEqual([
       "src/interface/composants/Espaces.tsx",
-      `${MODULE}/VueCalendrier.tsx`,
+      `${MODULE}/calendrier/VueCalendrier.tsx`,
     ]);
-    expect(lire(`${MODULE}/VueCalendrier.tsx`).match(/resterFocalisable/g)).toHaveLength(2);
+    expect(lire(`${MODULE}/calendrier/VueCalendrier.tsx`).match(/resterFocalisable/g)).toHaveLength(
+      2,
+    );
     render(<Bouton libelle="Sans" raison="Pas maintenant." />);
     expect((screen.getByRole("button", { name: "Sans" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole("button", { name: "Sans" }).hasAttribute("aria-disabled")).toBe(false);

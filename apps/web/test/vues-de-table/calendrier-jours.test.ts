@@ -3,7 +3,7 @@
 import { creerDocumentTable } from "@notionlike/document";
 import { describe, expect, it } from "vitest";
 
-import { aujourdhuiDe } from "../../src/vues-de-table/aujourdhui.ts";
+import { aujourdhuiDe } from "../../src/vues-de-table/calendrier/aujourdhui.ts";
 import {
   decaler,
   decomposer,
@@ -20,7 +20,7 @@ import {
   moisPrecedent,
   moisSuivant,
   PREMIER_JOUR,
-} from "../../src/vues-de-table/jours.ts";
+} from "../../src/vues-de-table/calendrier/jours.ts";
 import { lire, lister } from "../aides-disque.ts";
 import { ecrit, oracle, verifierLEnumeration } from "./aides-enumeration-jours.ts";
 
@@ -191,17 +191,20 @@ describe("sources de l'arithmétique (F-021-AC15)", () => {
   const sans = (texte: string): string => texte.replace(/\/\/.*$|\/\*[^]*?\*\//gm, "");
 
   it("F-021-AC15 jours.ts n'emploie ni Date, ni Intl, ni toLocale, ni navigator, ni fuseau", () => {
-    expect(sans(lire("src/vues-de-table/jours.ts"))).not.toMatch(
+    expect(sans(lire("src/vues-de-table/calendrier/jours.ts"))).not.toMatch(
       /\bDate\b|\bIntl\b|toLocale|navigator|timezone|getTimezoneOffset|Temporal|performance\./i,
     );
   });
 
   it("F-021-AC15 seul aujourdhui.ts lit l'horloge parmi les fichiers du calendrier, et le module n'importe aucune bibliothèque de dates", () => {
-    const calendrier = lister("src/vues-de-table").filter((chemin) =>
-      /calendrier|jours|aujourdhui|repartition|repli|textes-calendrier|clavier-calendrier/.test(
-        chemin,
-      ),
-    );
+    const calendrier = [
+      ...lister("src/vues-de-table/calendrier"),
+      "src/vues-de-table/ecritures-du-calendrier.ts",
+      "src/vues-de-table/use-saisie-du-titre.ts",
+      "src/vues-de-table/date-du-calendrier.ts",
+      "src/interface/composants/Calendrier.tsx",
+      "src/interface/composants/calendrier.classes.ts",
+    ];
     expect(calendrier.length).toBeGreaterThan(10);
     for (const chemin of calendrier) {
       const texte = sans(lire(chemin));

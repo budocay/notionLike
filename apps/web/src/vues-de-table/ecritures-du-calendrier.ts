@@ -6,8 +6,8 @@
 import type { DocumentTable, IdLigne, LigneLue } from "@notionlike/document";
 
 import { ecrire, type Surveillance } from "./ecritures.ts";
-import type { Refus } from "./dates-visees.ts";
-import type { ColonneDeDate } from "./repartition.ts";
+import type { Refus } from "./calendrier/dates-visees.ts";
+import type { ColonneDeDate } from "./calendrier/repartition.ts";
 import { ecrireLaValeur } from "./valider.ts";
 
 /**

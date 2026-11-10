@@ -197,17 +197,17 @@ const TESTS_DES_ECRANS = [
 const BRIQUES_PARTAGEES: Readonly<Record<string, readonly string[]>> = {
   BoiteNouvelleColonne: [
     "src/vues-de-table/Boites.tsx",
-    "src/vues-de-table/VueCalendrier.tsx",
+    "src/vues-de-table/calendrier/VueCalendrier.tsx",
     "src/vues-de-table/kanban/VueKanban.tsx",
   ],
   Confirmation: [
     "src/vues-de-table/Boites.tsx",
-    "src/vues-de-table/VueCalendrier.tsx",
+    "src/vues-de-table/calendrier/VueCalendrier.tsx",
     "src/vues-de-table/kanban/VueKanban.tsx",
   ],
   useAnnonce: [
+    "src/vues-de-table/calendrier/use-vue-calendrier.ts",
     "src/vues-de-table/kanban/use-vue-kanban.ts",
-    "src/vues-de-table/use-vue-calendrier.ts",
     "src/vues-de-table/use-vue-tableau.ts",
   ],
 };
@@ -330,9 +330,9 @@ const APPELANTS_DE_BOUTON = [
   "src/vues-de-table/BarresDeDefinition.tsx",
   "src/vues-de-table/Boites.tsx",
   "src/vues-de-table/PanneauDesOptions.tsx",
-  "src/vues-de-table/PanneauSansDate.tsx",
-  "src/vues-de-table/VueCalendrier.tsx",
   "src/vues-de-table/VueTableau.tsx",
+  "src/vues-de-table/calendrier/PanneauSansDate.tsx",
+  "src/vues-de-table/calendrier/VueCalendrier.tsx",
   "src/vues-de-table/kanban/PilesDuKanban.tsx",
   "src/vues-de-table/kanban/VueKanban.tsx",
 ];

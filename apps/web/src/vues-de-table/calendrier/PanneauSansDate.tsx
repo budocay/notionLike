@@ -7,8 +7,8 @@ import {
   LigneDuPanneau,
   NoteDuPanneau,
   PanneauDeCalendrier,
-} from "../interface/composants/Calendrier.tsx";
-import { Bouton } from "../interface/composants/Espaces.tsx";
+} from "../../interface/composants/Calendrier.tsx";
+import { Bouton } from "../../interface/composants/Espaces.tsx";
 import {
   AFFICHER_PLUS_DE_LIGNES,
   commandeSurLEntree,

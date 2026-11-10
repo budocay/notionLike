@@ -5,7 +5,7 @@ import type { LigneLue } from "@notionlike/document";
 
 import { decaler, estUnJour } from "./jours.ts";
 import { type ColonneDeDate, jourDeLaLigne } from "./repartition.ts";
-import { DATE_INVALIDE } from "./textes.ts";
+import { DATE_INVALIDE } from "../textes.ts";
 
 /** Nombre de jours d'un déplacement : ±1 (un jour), ±7 (une semaine, `JOURS_PAR_SEMAINE`). */
 export type PasDeJours = number;

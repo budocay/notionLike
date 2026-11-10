@@ -3,7 +3,7 @@
 // Toute valeur de la table (libellé d'entrée, nom de colonne) est rendue comme du texte (AC27).
 import { decomposer, jourDeLaSemaine, type MoisAffiche } from "./jours.ts";
 
-export const VUE_CALENDRIER = "Calendrier";
+export const LIBELLE_CALENDRIER = "Calendrier";
 
 export const NOMS_DES_MOIS = [
   "janvier",

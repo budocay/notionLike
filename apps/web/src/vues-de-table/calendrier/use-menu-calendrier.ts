@@ -5,7 +5,7 @@
 import type { IdLigne } from "@notionlike/document";
 import { type RefObject, useEffect, useRef, useState } from "react";
 
-import { type Ancre, ancreDe, ecouterLeDehors } from "./menu-de-grille.ts";
+import { type Ancre, ancreDe, ecouterLeDehors } from "../menu-de-grille.ts";
 
 export type CibleDuMenuDuCalendrier =
   | { readonly sorte: "case"; readonly jour: string }

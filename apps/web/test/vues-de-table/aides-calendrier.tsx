@@ -13,7 +13,6 @@ import { ESPACE_A } from "../aides-persistance.ts";
 import { cleDesReglages } from "../aides-table.ts";
 import { rendreLaTable, type TableRendue, TABLE_D_ESSAI } from "./aides-grille.tsx";
 
-export const AUJOURD_HUI_DE_L_ESSAI = "2026-10-08";
 export const CLE_DES_REGLAGES = cleDesReglages({ idEspace: ESPACE_A, idTable: TABLE_D_ESSAI });
 
 /** Fige `Date` (seulement) au 8 octobre 2026, midi, heure locale ; à appeler dans le fichier de test. */

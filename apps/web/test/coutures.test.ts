@@ -932,33 +932,33 @@ const MODULES_QUI_LISENT_LE_DOCUMENT: Readonly<Record<string, string>> = {
   // F-021 : la vue calendrier de la table, atteinte par l'écran de table que ses tests rendent.
   "apps/web/src/vues-de-table/ecritures-du-calendrier.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
-  "apps/web/src/vues-de-table/assemblage-des-commandes.ts":
+  "apps/web/src/vues-de-table/calendrier/assemblage-des-commandes.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
-  "apps/web/src/vues-de-table/modele-calendrier.ts":
+  "apps/web/src/vues-de-table/calendrier/modele-calendrier.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
-  "apps/web/src/vues-de-table/reglages-calendrier.ts":
+  "apps/web/src/vues-de-table/calendrier/reglages-calendrier.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
-  "apps/web/src/vues-de-table/use-reglages-calendrier.ts":
+  "apps/web/src/vues-de-table/calendrier/use-reglages-calendrier.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
-  "apps/web/src/vues-de-table/repartition.ts":
+  "apps/web/src/vues-de-table/calendrier/repartition.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
-  "apps/web/src/vues-de-table/dates-visees.ts":
+  "apps/web/src/vues-de-table/calendrier/dates-visees.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
-  "apps/web/src/vues-de-table/repli-calendrier.ts":
+  "apps/web/src/vues-de-table/calendrier/repli-calendrier.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
-  "apps/web/src/vues-de-table/use-ecritures-calendrier.ts":
+  "apps/web/src/vues-de-table/calendrier/use-ecritures-calendrier.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
-  "apps/web/src/vues-de-table/use-menu-calendrier.ts":
+  "apps/web/src/vues-de-table/calendrier/use-menu-calendrier.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
   "apps/web/src/vues-de-table/use-saisie-du-titre.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
-  "apps/web/src/vues-de-table/use-suivi-du-focus.ts":
+  "apps/web/src/vues-de-table/calendrier/use-suivi-du-focus.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
-  "apps/web/src/vues-de-table/use-vue-calendrier.ts":
+  "apps/web/src/vues-de-table/calendrier/use-vue-calendrier.ts":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
-  "apps/web/src/vues-de-table/VueCalendrier.tsx":
+  "apps/web/src/vues-de-table/calendrier/VueCalendrier.tsx":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
-  "apps/web/src/vues-de-table/MenuDuCalendrier.tsx":
+  "apps/web/src/vues-de-table/calendrier/MenuDuCalendrier.tsx":
     "apps/web/test/vues-de-table/calendrier-ecran.test.tsx",
   "apps/web/src/vues-de-table/BarresDeDefinition.tsx":
     "apps/web/test/vues-de-table/barres-filtres-tris.test.tsx",

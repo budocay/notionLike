@@ -6,18 +6,18 @@
 import { creerDocumentTable } from "@notionlike/document";
 import { describe, expect, it } from "vitest";
 
-import { aujourdhuiDe } from "../../src/vues-de-table/aujourdhui.ts";
+import { aujourdhuiDe } from "../../src/vues-de-table/calendrier/aujourdhui.ts";
 import {
   decaler,
   grilleDuMois,
   jourDeLaSemaine,
   lundiDeLaSemaine,
   memeQuantiemeAilleurs,
-} from "../../src/vues-de-table/jours.ts";
+} from "../../src/vues-de-table/calendrier/jours.ts";
 import { SANS_SURVEILLANCE } from "../../src/vues-de-table/ecritures.ts";
-import { jourVise } from "../../src/vues-de-table/dates-visees.ts";
+import { jourVise } from "../../src/vues-de-table/calendrier/dates-visees.ts";
 import { ecrireLaDate } from "../../src/vues-de-table/ecritures-du-calendrier.ts";
-import { type ColonneDeDate, repartir } from "../../src/vues-de-table/repartition.ts";
+import { type ColonneDeDate, repartir } from "../../src/vues-de-table/calendrier/repartition.ts";
 import { oracle, verifierLEnumeration } from "./aides-enumeration-jours.ts";
 import { FUSEAUX, rendreLeFuseau, sous } from "./aides-fuseaux.ts";
 

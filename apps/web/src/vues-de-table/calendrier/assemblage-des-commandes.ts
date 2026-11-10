@@ -15,7 +15,7 @@ import type { ModeleDuCalendrier } from "./modele-calendrier.ts";
 import type { EcrituresDuCalendrier } from "./use-ecritures-calendrier.ts";
 import type { MenuDuCalendrier } from "./use-menu-calendrier.ts";
 import { moisDAujourdhui, type NavigationDuCalendrier } from "./use-navigation-du-calendrier.ts";
-import type { Saisie } from "./use-saisie-du-titre.ts";
+import type { Saisie } from "../use-saisie-du-titre.ts";
 import type { SuiviDuFocus } from "./use-suivi-du-focus.ts";
 import { titreDuMois } from "./textes-calendrier.ts";
 

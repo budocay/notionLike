@@ -14,23 +14,23 @@ import {
   LibelleDEntree,
   SemaineDuCalendrier,
   TitreDuMois,
-} from "../interface/composants/Calendrier.tsx";
+} from "../../interface/composants/Calendrier.tsx";
 import {
   Actions,
   BoiteDeDialogue,
   Bouton,
   Choix,
   Formulaire,
-} from "../interface/composants/Espaces.tsx";
+} from "../../interface/composants/Espaces.tsx";
 import {
   EcranDeTableCadre,
   ChampDeFormulaire,
   InvitationDeTable,
-} from "../interface/composants/Table.tsx";
-import { cleAria, TOUCHES_DE_L_ENTREE, TOUCHES_DE_LA_CASE } from "../interface/raccourcis.ts";
-import { BoiteNouvelleColonne, Confirmation } from "./Boites.tsx";
-import { touchesDeBoite } from "./boite.ts";
-import { ChampDEdition } from "./ChampDEdition.tsx";
+} from "../../interface/composants/Table.tsx";
+import { cleAria, TOUCHES_DE_L_ENTREE, TOUCHES_DE_LA_CASE } from "../../interface/raccourcis.ts";
+import { BoiteNouvelleColonne, Confirmation } from "../Boites.tsx";
+import { touchesDeBoite } from "../boite.ts";
+import { ChampDEdition } from "../ChampDEdition.tsx";
 import { jourVise, refusDeLaDate } from "./dates-visees.ts";
 import { MenuDuCalendrierOuvert } from "./MenuDuCalendrier.tsx";
 import { PanneauSansDate } from "./PanneauSansDate.tsx";
@@ -64,7 +64,7 @@ import {
   SUPPRIMER_LA_LIGNE,
   TEXTE_DE_LA_SUPPRESSION_DE_LIGNE,
   titreDeLaSuppressionDeLigne,
-} from "./textes.ts";
+} from "../textes.ts";
 import {
   ENTREES_PAR_CASE,
   type ProprietesVueCalendrier,

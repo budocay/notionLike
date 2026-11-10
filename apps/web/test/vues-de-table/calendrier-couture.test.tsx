@@ -27,11 +27,12 @@ function sansCommentaires(texte: string): string {
 
 /** Les sources de la vue calendrier : ses fichiers du module et ses composants de présentation. */
 function sourcesDuCalendrier(): [string, string][] {
-  const duModule = lister(MODULE).filter((chemin) =>
-    /calendrier|\/(jours|aujourdhui|repartition)\.ts$/i.test(chemin),
-  );
+  // Le dossier entier, plus les deux fichiers du module qui restent à sa racine (cités par la spec).
   const chemins = [
-    ...duModule,
+    ...lister(`${MODULE}/calendrier`),
+    `${MODULE}/ecritures-du-calendrier.ts`,
+    `${MODULE}/use-saisie-du-titre.ts`,
+    `${MODULE}/date-du-calendrier.ts`,
     "src/interface/composants/Calendrier.tsx",
     "src/interface/composants/calendrier.classes.ts",
   ];

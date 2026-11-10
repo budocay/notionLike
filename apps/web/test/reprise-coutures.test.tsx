@@ -62,7 +62,7 @@ const APPELANTS_DE_PRODUCTION: Readonly<Record<string, string>> = {
   // F-018-AC40 : lit et écrit les réglages de vue, sans persistance de document.
   "src/vues-de-table/use-reglages.ts": "lit et écrit les réglages de vue de la table affichée",
   // F-021-AC6 : lit et écrit la section `calendrier` des réglages de vue, sans persistance de document.
-  "src/vues-de-table/use-reglages-calendrier.ts":
+  "src/vues-de-table/calendrier/use-reglages-calendrier.ts":
     "lit et écrit la colonne de date choisie dans les réglages de vue de la table affichée",
   // F-020-AC4 : lit et écrit la section `kanban` des réglages de vue, sans persistance de document.
   "src/vues-de-table/kanban/use-regroupement.ts":
@@ -304,7 +304,7 @@ describe("appelants de l'interface de persistance", () => {
         "soumettreLEtatRelu",
       ],
       "src/vues-de-table/use-reglages.ts": [],
-      "src/vues-de-table/use-reglages-calendrier.ts": [],
+      "src/vues-de-table/calendrier/use-reglages-calendrier.ts": [],
       "src/vues-de-table/kanban/use-regroupement.ts": [],
       // F-032 : aucune persistance de document, seulement la base de l'appareil.
       "src/espace/appareil.ts": [],

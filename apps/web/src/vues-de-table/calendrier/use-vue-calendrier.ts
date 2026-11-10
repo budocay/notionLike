@@ -5,12 +5,12 @@ import type { DocumentTable, LigneLue, TableLue } from "@notionlike/document";
 import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
 
 import { aujourdhui } from "./aujourdhui.ts";
-import type { Surveillance } from "./ecritures.ts";
-import { useAnnonce } from "./use-annonce.ts";
+import type { Surveillance } from "../ecritures.ts";
+import { useAnnonce } from "../use-annonce.ts";
 import { ecrireLeJour, moisPrecedent, moisSuivant } from "./jours.ts";
 import { type ModeleDuCalendrier, useModeleDuCalendrier } from "./modele-calendrier.ts";
 import { repliDeLaCible } from "./repli-calendrier.ts";
-import { useColonneChoisie } from "./use-reglages-calendrier.ts";
+import { useReglagesDuCalendrier } from "./use-reglages-calendrier.ts";
 import { colonnesDeDate } from "./repartition.ts";
 import {
   type BoiteDuCalendrier,
@@ -21,12 +21,11 @@ import {
   type NavigationDuCalendrier,
   useNavigationDuCalendrier,
 } from "./use-navigation-du-calendrier.ts";
-import { useEditionDuCalendrier } from "./use-ecritures-calendrier.ts";
+import { useEcrituresDuCalendrier } from "./use-ecritures-calendrier.ts";
 import { type MenuDuCalendrier, useMenuDuCalendrier } from "./use-menu-calendrier.ts";
-import type { Saisie } from "./use-saisie-du-titre.ts";
+import type { Saisie } from "../use-saisie-du-titre.ts";
 import { type SuiviDuFocus, useSuiviDuFocus } from "./use-suivi-du-focus.ts";
 
-export type { BoiteDuCalendrier, CommandesDuCalendrier } from "./assemblage-des-commandes.ts";
 export { ENTREES_PAR_CASE } from "./use-navigation-du-calendrier.ts";
 
 export interface ProprietesVueCalendrier {
@@ -106,7 +105,7 @@ function useMessages() {
 export function useVueCalendrier(proprietes: ProprietesVueCalendrier): VueCalendrier {
   const { table, lue, lignes, lectureSeule, surveillance } = proprietes;
   const { annonce, annoncer, alerte, signaler, idAlerte } = useMessages();
-  const [choisie, choisirLaColonne] = useColonneChoisie(proprietes);
+  const [choisie, choisirLaColonne] = useReglagesDuCalendrier(proprietes);
   const navigation = useNavigationDuCalendrier(annoncer);
   const modele = useModeleDuCalendrier(lue, lignes, choisie, navigation.mois);
   const cadre = useRef<HTMLDivElement>(null);
@@ -122,7 +121,7 @@ export function useVueCalendrier(proprietes: ProprietesVueCalendrier): VueCalend
     annoncer,
     signaler,
   };
-  const { saisie, ecritures } = useEditionDuCalendrier(edition);
+  const { saisie, ecritures } = useEcrituresDuCalendrier(edition);
   const [boite, ouvrirUneBoite] = useState<BoiteDuCalendrier | undefined>(undefined);
   const commandes = commandesDuCalendrier({
     modele,

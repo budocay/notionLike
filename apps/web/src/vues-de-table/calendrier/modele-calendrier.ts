@@ -4,7 +4,7 @@ import type { ColonneLue, IdColonne, IdLigne, LigneLue, TableLue } from "@notion
 import { useMemo } from "react";
 
 import { grilleDuMois, type MoisAffiche } from "./jours.ts";
-import { colonneDeTitre } from "./lignes-affichees.ts";
+import { colonneDeTitre } from "../lignes-affichees.ts";
 import { type ColonneDeDate, colonneDeDate, type Repartition, repartir } from "./repartition.ts";
 import { libelleDeLEntree } from "./textes-calendrier.ts";
 

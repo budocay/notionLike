@@ -345,7 +345,9 @@ const APPELANTS_DE_LA_PERSISTANCE = [
   "src/table/session-table.ts",
   "src/table/tables-ouvertes.ts",
   // F-018-AC40 : les réglages de vue de la table affichée.
-  "src/vues-de-table/use-reglages-calendrier.ts",
+  "src/vues-de-table/calendrier/use-reglages-calendrier.ts",
+  // F-020 : le choix de regroupement du kanban, que l'ancien motif (un seul `../`) ne voyait pas.
+  "src/vues-de-table/kanban/use-regroupement.ts",
   "src/vues-de-table/use-reglages.ts",
 ];
 
@@ -354,7 +356,7 @@ describe("appelants du module de persistance", () => {
     const importateurs = sources("src").filter(
       (chemin) =>
         !chemin.startsWith("src/persistance/") &&
-        /from "\.\.\/persistance\/index\.ts"/.test(lire(chemin)),
+        /from "(\.\.\/)+persistance\/index\.ts"/.test(lire(chemin)),
     );
     expect(importateurs).toEqual(APPELANTS_DE_LA_PERSISTANCE);
     expect(importateurs.filter((chemin) => /\beffacerBaseDePage\(/.test(lire(chemin)))).toEqual([

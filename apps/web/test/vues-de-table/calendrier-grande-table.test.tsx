@@ -7,9 +7,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { SANS_SURVEILLANCE } from "../../src/vues-de-table/ecritures.ts";
-import { grilleDuMois } from "../../src/vues-de-table/jours.ts";
-import { repartir } from "../../src/vues-de-table/repartition.ts";
-import { VueCalendrier } from "../../src/vues-de-table/VueCalendrier.tsx";
+import { grilleDuMois } from "../../src/vues-de-table/calendrier/jours.ts";
+import { repartir } from "../../src/vues-de-table/calendrier/repartition.ts";
+import { VueCalendrier } from "../../src/vues-de-table/calendrier/VueCalendrier.tsx";
 import { cases, figerLHorloge, lignesDuPanneau, panneau } from "./aides-calendrier.tsx";
 
 figerLHorloge();

@@ -4,8 +4,8 @@
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { refusDeLaDate } from "../../src/vues-de-table/dates-visees.ts";
-import { jourDeLaLigne, repartir } from "../../src/vues-de-table/repartition.ts";
+import { refusDeLaDate } from "../../src/vues-de-table/calendrier/dates-visees.ts";
+import { jourDeLaLigne, repartir } from "../../src/vues-de-table/calendrier/repartition.ts";
 import {
   annonces,
   caseDuJour,

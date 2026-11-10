@@ -19,8 +19,8 @@ import { VueKanban } from "./kanban/VueKanban.tsx";
 import { compilerLesTris, triDeLaColonne } from "./tris.ts";
 import { useAffichage } from "./use-affichage.ts";
 import { useReglages } from "./use-reglages.ts";
-import { avecSelecteur, VUE_CALENDRIER_ID, VUE_KANBAN, VUES } from "./vues.ts";
-import { VueCalendrier } from "./VueCalendrier.tsx";
+import { avecSelecteur, VUE_CALENDRIER, VUE_KANBAN, VUES } from "./vues.ts";
+import { VueCalendrier } from "./calendrier/VueCalendrier.tsx";
 import { VueTableau } from "./VueTableau.tsx";
 
 export interface ProprietesEcranDeTable {
@@ -67,7 +67,7 @@ function TableAffichee(props: ProprietesEcranDeTable & { readonly table: Documen
     return <NoteDePage texte={TABLE_DE_VERSION_NON_PRISE_EN_CHARGE} />;
   }
   const selecteur = selecteurDe(reglages);
-  if (reglages.vueActive === VUE_CALENDRIER_ID) {
+  if (reglages.vueActive === VUE_CALENDRIER) {
     return (
       <VueCalendrier
         table={table}

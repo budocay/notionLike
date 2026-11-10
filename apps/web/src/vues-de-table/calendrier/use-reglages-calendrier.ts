@@ -4,9 +4,9 @@
 import type { IdColonne } from "@notionlike/document";
 import { useState } from "react";
 
-import { ecrireReglagesDeVue, lireReglagesDeVue } from "../persistance/index.ts";
+import { ecrireReglagesDeVue, lireReglagesDeVue } from "../../persistance/index.ts";
 import { colonneChoisieLue, sectionDuCalendrier } from "./reglages-calendrier.ts";
-import { SECTION_CALENDRIER } from "./reglages.ts";
+import { SECTION_CALENDRIER } from "../reglages.ts";
 
 interface Designation {
   readonly idEspace: string | undefined;
@@ -21,7 +21,7 @@ function lireLeChoix({ idEspace, idTable }: Designation): IdColonne | undefined 
 }
 
 /** Le choix de colonne de date de la table, relu si la désignation change ; écrit à chaque choix. */
-export function useColonneChoisie(
+export function useReglagesDuCalendrier(
   designation: Designation,
 ): readonly [IdColonne | undefined, (colonne: IdColonne) => void] {
   const { idEspace, idTable } = designation;
