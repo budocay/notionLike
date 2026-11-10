@@ -12,6 +12,7 @@ const COMMANDE = fileURLToPath(new URL("../src/migrer.ts", import.meta.url));
 const MOT_DE_PASSE = "mot-de-passe-de-test";
 const DELAI_MAXIMAL_DU_CAS_MS = 20_000;
 const DUREE_MAXIMALE_AVEC_FERMETURE_MS = 5000;
+const DELAI_FAUX_SERVEUR_MS = 7000;
 
 interface Issue {
   readonly code: number | null;
@@ -91,6 +92,7 @@ describe("commande de migration", () => {
     DELAI_MAXIMAL_DU_CAS_MS,
   );
 
+  // F-054-AC1 F-054-AC3 : délai de 7 000 ms (pire temps sous charge 2 321 ms), ce test a dépassé le défaut de 5 s de Vitest sous le crochet Stop.
   it(
     "F-008-AC15 contre le faux serveur, qui termine toute requête sans ligne, la commande ferme ses connexions et finit en code 0, sans rien écrire",
     async () => {
@@ -104,6 +106,6 @@ describe("commande de migration", () => {
       expect(performance.now() - debut).toBeLessThan(DUREE_MAXIMALE_AVEC_FERMETURE_MS);
       await faux.arreter();
     },
-    DELAI_MAXIMAL_DU_CAS_MS,
+    DELAI_FAUX_SERVEUR_MS,
   );
 });
