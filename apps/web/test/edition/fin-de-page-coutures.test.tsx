@@ -243,7 +243,7 @@ describe("couture : Entrée et sortie du bloc code (F-040-AC7)", () => {
 
     expect(nonInscrits(sources, inscrits)).toEqual([]);
     expect([...inscrits].filter((chemin) => !sources.has(chemin))).toEqual([]);
-    expect(nonExerces(lire("test/edition/fin-de-page.test.tsx"), CONSOMMATEURS)).toEqual([]);
+    expect(nonExerces(lire("test/edition/fin-de-page-entree.test.tsx"), CONSOMMATEURS)).toEqual([]);
   });
 
   it("F-040-AC7 cas fautifs, par les mêmes fonctions : un fichier qui lit Entrée sans être inscrit est nommé ; un consommateur dont le test n'a qu'un titre, ou n'existe pas, est nommé", () => {
@@ -296,7 +296,6 @@ describe("couture : Entrée et sortie du bloc code (F-040-AC7)", () => {
     const observe = Object.fromEntries(ETATS_DE_LA_ZONE.map((etat) => [etat.nom, rendu(etat)]));
 
     expect(observe).toEqual(VARIANTES_ATTENDUES);
-    expect(ecartsDeVariante(observe)).toEqual([]);
   });
 
   it("F-040-AC7 cas fautif, par la même fonction : un état rendu avec la variante d'un autre est nommé", () => {

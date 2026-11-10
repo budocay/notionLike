@@ -1,6 +1,8 @@
 // F-040-AC12 : sortie du bloc code et zone de fin de page dans un navigateur réel (Chromium).
-// Un seul parcours, comme le texte d'AC12 (« contexte souris puis contexte tactile ») le permet : un
-// contexte tactile (`hasTouch`) où `click()` reste un geste de souris et `tap()` est le toucher.
+// Un parcours en deux contextes, comme le texte d'AC12 : un contexte souris ordinaire (`pointer: fine`,
+// sans `hasTouch`), puis un contexte tactile (`hasTouch`, `pointer: coarse`) qui reprend le document de
+// l'appareil (IndexedDB, par `storageState({ indexedDB: true })`) : le serveur de synchro est absent de
+// cette pile (D-003), et le document local est la source de la page.
 // Dans une page vide : trois accents graves, `json` et une espace ; `{ test }` puis Entrée trois fois
 // donnent un paragraphe sous le bloc, où `suite` est saisi ; un second bloc code en dernier, un clic
 // dans la zone dessous donne un paragraphe où `fin` est saisi ; un troisième, un `tap` donne `toucher`.
@@ -10,11 +12,11 @@
 // centre : c'est ce qui prouve qu'elle atteint le bas de la page.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { contexteTactile } from "./aides-ecrans.ts";
+import { HAUTEUR_DE_FENETRE } from "./captures-attendues.ts";
 import { creerPageNommee, ecouterLaConsole, ouvrir, recharger } from "./aides.ts";
 
-// Large (comme `largeurs.spec.ts`) : la barre latérale reste affichée, pour créer la page ; le geste est tactile.
-const LARGEUR_TACTILE = 1280;
+// Large (comme `largeurs.spec.ts`) : la barre latérale reste affichée, pour créer la page.
+const LARGEUR = 1280;
 
 function zoneDeSaisie(page: Page): Locator {
   return page.getByRole("textbox", { name: "Contenu de la page" });
@@ -89,32 +91,69 @@ async function ajouterUnBlocCode(
   await expect(zone.locator("pre")).toHaveCount(total);
 }
 
+async function pointeur(page: Page, type: "fine" | "coarse"): Promise<boolean> {
+  return page.evaluate((valeur) => matchMedia(`(pointer: ${valeur})`).matches, type);
+}
+
+const ATTENDU = { codes: ["{ test }", "x", "y"], paragraphes: ["suite", "fin", "toucher"] };
+
 test("F-040-AC12 souris puis toucher : Entrée trois fois sort du bloc code, un clic puis un `tap` sous le dernier bloc créent un paragraphe, la page relue porte exactement ces blocs", async ({
   browser,
   baseURL,
 }) => {
-  const contexte = await contexteTactile(browser, baseURL, LARGEUR_TACTILE);
-  const page = await contexte.newPage();
-  const console_ = ecouterLaConsole(page);
-  await ouvrir(page);
-  await creerPageNommee(page, "Fin de page");
-  const zone = zoneDeSaisie(page);
+  // Contexte souris : ni `hasTouch` ni `isMobile`, le pointeur est précis.
+  const souris = await browser.newContext({
+    ...(baseURL === undefined ? {} : { baseURL }),
+    viewport: { width: LARGEUR, height: HAUTEUR_DE_FENETRE },
+  });
+  const pageSouris = await souris.newPage();
+  const consoleSouris = ecouterLaConsole(pageSouris);
+  await ouvrir(pageSouris);
+  expect(await pointeur(pageSouris, "fine")).toBe(true);
+  expect(await pointeur(pageSouris, "coarse")).toBe(false);
+  await creerPageNommee(pageSouris, "Fin de page");
+  const zone = zoneDeSaisie(pageSouris);
   await zone.click();
-  await paragrapheSousLeBloc(page, zone, "suite");
-
-  await ajouterUnBlocCode(page, zone, "x", 2);
-  const zoneDeFin = page.locator("[data-fin-de-page]");
+  await paragrapheSousLeBloc(pageSouris, zone, "suite");
+  await ajouterUnBlocCode(pageSouris, zone, "x", 2);
+  const zoneDeFin = pageSouris.locator("[data-fin-de-page]");
   await gesteEnBas(zoneDeFin, (position) => zoneDeFin.click({ position }));
-  await page.keyboard.type("fin");
+  await pageSouris.keyboard.type("fin");
+  await expect(zone.locator("p").nth(1)).toHaveText("fin");
+  await recharger(pageSouris);
+  expect(await lesBlocs(zoneDeSaisie(pageSouris))).toEqual({
+    codes: ["{ test }", "x"],
+    paragraphes: ["suite", "fin"],
+  });
+  expect(consoleSouris).toEqual([]);
+  const adresse = pageSouris.url();
+  const etat = await souris.storageState({ indexedDB: true });
+  await souris.close();
 
-  await ajouterUnBlocCode(page, zone, "y", 3);
-  await gesteEnBas(zoneDeFin, (position) => zoneDeFin.tap({ position }));
+  // Contexte tactile : `hasTouch`, pointeur imprécis ; il reprend le document de l'appareil.
+  const tactile = await browser.newContext({
+    ...(baseURL === undefined ? {} : { baseURL }),
+    storageState: etat,
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: LARGEUR, height: HAUTEUR_DE_FENETRE },
+  });
+  const page = await tactile.newPage();
+  const console_ = ecouterLaConsole(page);
+  await ouvrir(page, adresse);
+  expect(await pointeur(page, "coarse")).toBe(true);
+  const zoneTactile = zoneDeSaisie(page);
+  await expect(zoneTactile.locator("pre")).toHaveCount(2);
+  await zoneTactile.locator("p").last().click();
+  await page.keyboard.press("End");
+  await ajouterUnBlocCode(page, zoneTactile, "y", 3);
+  const finTactile = page.locator("[data-fin-de-page]");
+  await gesteEnBas(finTactile, (position) => finTactile.tap({ position }));
   await page.keyboard.type("toucher");
 
-  const attendu = { codes: ["{ test }", "x", "y"], paragraphes: ["suite", "fin", "toucher"] };
-  expect(await lesBlocs(zone)).toEqual(attendu);
+  expect(await lesBlocs(zoneTactile)).toEqual(ATTENDU);
   await recharger(page);
-  expect(await lesBlocs(zoneDeSaisie(page))).toEqual(attendu);
+  expect(await lesBlocs(zoneDeSaisie(page))).toEqual(ATTENDU);
   expect(console_).toEqual([]);
-  await contexte.close();
+  await tactile.close();
 });

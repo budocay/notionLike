@@ -96,6 +96,7 @@ export function annoncerLesAjoutsDeFin(
       annoncer("");
     }
   };
+  // Remettre à vide efface toute annonce en cours, pas seulement celle de fin (sans effet visible).
   // Le focus qui sort périme l'annonce : la région renaît à son retour et ne doit pas la redire.
   const perimer = (): void => {
     if (enAttente) {

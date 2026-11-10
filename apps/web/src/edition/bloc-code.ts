@@ -359,14 +359,21 @@ function sortieParEntree(editeur: Editor, lue: SelectionDuBlocCode): boolean {
   // Mod+Z défait la sortie seule (texte remis, paragraphe retiré), ni les Entrée qui la précèdent ni
   // la frappe qui la suit (F-040-AC4, « en une seule étape ») : la capture est close avant et après.
   gestionnaireDAnnulation(editeur.state)?.stopCapturing();
-  const sortie = editeur
-    .chain()
-    .command(({ tr }) => {
-      tr.delete(lue.debut + fin.index, lue.debut + texte.length).setMeta(PARAGRAPHE_DE_FIN, "code");
-      return true;
-    })
-    .exitCode()
-    .run();
+  // Transaction construite à la main, après avoir vérifié que le parent admet un paragraphe ici :
+  // un `chain().run()` enverrait le retrait des lignes vides seul si le paragraphe était refusé.
+  const sortie = editeur.commands.command(({ tr, state }) => {
+    const dedans = tr.doc.resolve(lue.debut);
+    const paragraphe = state.schema.nodes["paragraph"];
+    const rang = dedans.indexAfter(-1);
+    if (paragraphe === undefined || !dedans.node(-1).canReplaceWith(rang, rang, paragraphe)) {
+      return false;
+    }
+    tr.delete(lue.debut + fin.index, lue.debut + texte.length).setMeta(PARAGRAPHE_DE_FIN, "code");
+    const apres = tr.mapping.map(dedans.after());
+    tr.insert(apres, paragraphe.create());
+    tr.setSelection(TextSelection.near(tr.doc.resolve(apres + 1))).scrollIntoView();
+    return true;
+  });
   gestionnaireDAnnulation(editeur.state)?.stopCapturing();
   return sortie;
 }
