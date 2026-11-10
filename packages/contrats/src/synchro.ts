@@ -113,7 +113,8 @@ export const CANAUX_DES_MOTIFS: Readonly<Record<MotifSynchro, readonly CanalDUnM
   "droits-modifies": [FERMETURE],
   "nom-de-document-invalide": [REFUS],
   "document-trop-grand": [FERMETURE],
-  // 429 : plafond de connexions du compte ; 503 : plafond du serveur ; refus d'ouverture : 100
+  // 429 : plafond de connexions du compte, ou trop de demandes de passage de la même adresse
+  // (F-049-AC1) ; 503 : plafond du serveur ; refus d'ouverture : 100
   // documents ouverts par la connexion ; fermeture d'ouverture : 5 000 documents dans l'espace.
   "quota-atteint": [
     { canal: "refus-de-connexion", statut: 429 },
@@ -131,6 +132,13 @@ export const CANAUX_DES_MOTIFS: Readonly<Record<MotifSynchro, readonly CanalDUnM
   ],
   "version-refusee": [FERMETURE],
 };
+
+// F-049-AC1, AC6, AC14 : les refus de connexion de ces statuts portent l'en-tête `Retry-After`, en
+// secondes entières. Un navigateur ne les voit pas (H8) ; un client hors navigateur s'y fie.
+export const EN_TETE_D_ATTENTE_DU_REFUS = "Retry-After";
+const TROP_DE_DEMANDES = 429;
+const SERVICE_INDISPONIBLE = 503;
+export const STATUTS_DE_REFUS_AVEC_ATTENTE = [TROP_DE_DEMANDES, SERVICE_INDISPONIBLE] as const;
 
 // À l'arrêt du serveur, chaque WebSocket est fermée par ce code, sans motif (F-012-AC31).
 export const CODE_DE_FERMETURE_A_L_ARRET = 1001;

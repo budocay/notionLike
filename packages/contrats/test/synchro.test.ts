@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   CANAUX_DES_MOTIFS,
+  EN_TETE_D_ATTENTE_DU_REFUS,
+  STATUTS_DE_REFUS_AVEC_ATTENTE,
   CHEMIN_SYNCHRO,
   LIMITES_SYNCHRO,
   LONGUEUR_MAX_DU_NOM_DE_DOCUMENT,
@@ -85,6 +87,17 @@ describe("liste fermée et limites (F-012-AC27)", () => {
     expect(CANAUX_DES_MOTIFS["message-trop-grand"]).toEqual([
       { canal: "fermeture-sans-raison", code: 1009 },
     ]);
+  });
+
+  it("F-049-AC14 les refus 429 et 503 de la demande de passage portent Retry-After, publié avec le canal du motif quota-atteint", () => {
+    expect(EN_TETE_D_ATTENTE_DU_REFUS).toBe("Retry-After");
+    expect(STATUTS_DE_REFUS_AVEC_ATTENTE).toEqual([429, 503]);
+    for (const statut of STATUTS_DE_REFUS_AVEC_ATTENTE) {
+      expect(CANAUX_DES_MOTIFS["quota-atteint"]).toContainEqual({
+        canal: "refus-de-connexion",
+        statut,
+      });
+    }
   });
 
   it("F-012-AC39 F-018-AC57 le type racine, la clé, le type racine des versions et les versions admises d'un document d'espace sont publiés", () => {

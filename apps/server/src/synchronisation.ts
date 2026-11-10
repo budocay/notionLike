@@ -19,10 +19,11 @@ import type { Base } from "@notionlike/db";
 import { WebSocketServer, type RawData, type WebSocket } from "ws";
 
 import type { Adhesions } from "./adhesions.ts";
-import { adresseDe, type RequeteLue } from "./adresse.ts";
+import { adresseDe, reseauDe, type RequeteLue } from "./adresse.ts";
 import type { Authentification } from "./authentification.ts";
 import { enTetesPourBetterAuth } from "./comptes.ts";
 import type { Configuration } from "./configuration.ts";
+import { creerCompteurs } from "./debit.ts";
 import type { Journal, TypeDEvenementDeSynchro } from "./journal.ts";
 import { origineDuPassageAdmise } from "./origine.ts";
 import type { SuppressionDeSessions } from "./sessions.ts";
@@ -49,13 +50,22 @@ const STATUTS = {
   serveurPlein: 503,
   erreurInterne: 500,
 } as const;
+// F-049-AC1, AC5, AC6 : les demandes de passage sont comptées par adresse sur une minute, pour dix
+// mille adresses au plus ; un refus pour serveur plein dit d'attendre dix secondes.
+const FENETRE_DU_PASSAGE_S = 60;
+const ADRESSES_DU_PASSAGE_MAX = 10_000;
+const ATTENTE_SERVEUR_PLEIN_S = 10;
 // L'erreur que `ws` émet pour un message plus grand que `maxPayload` (F-012-AC22, AC33).
 const MESSAGE_TROP_GRAND = "WS_ERR_UNSUPPORTED_MESSAGE_LENGTH";
 
 export interface DependancesDeSynchro {
   readonly configuration: Pick<
     Configuration,
-    "urlPublique" | "originesAutorisees" | "proxysDeConfiance"
+    | "urlPublique"
+    | "originesAutorisees"
+    | "proxysDeConfiance"
+    | "plafondConnexionsServeur"
+    | "limitePassageWebsocket"
   >;
   readonly base: Base;
   readonly journal: Journal;
@@ -117,7 +127,7 @@ function attendreQue(condition: () => boolean, delaiMs: number): Promise<void> {
 }
 
 // Le refus de connexion : un statut HTTP écrit sur la socket, puis la socket détruite (H8 a).
-function refuserLePassage(socket: Duplex, statut: number): void {
+function refuserLePassage(socket: Duplex, statut: number, attenteS?: number): void {
   if (socket.destroyed) {
     return;
   }
@@ -126,14 +136,19 @@ function refuserLePassage(socket: Duplex, statut: number): void {
   });
   socket.end(
     `HTTP/1.1 ${String(statut)} ${STATUS_CODES[statut] ?? ""}\r\n` +
+      (attenteS === undefined ? "" : `Retry-After: ${String(attenteS)}\r\n`) +
       "Connection: close\r\nContent-Length: 0\r\n\r\n",
   );
 }
 
 export function creerSynchronisation(dependances: DependancesDeSynchro): Synchronisation {
   const { configuration, base, journal, authentification } = dependances;
-  const reglages = dependances.reglages ?? REGLAGES_SYNCHRO;
+  const reglages = dependances.reglages ?? {
+    ...REGLAGES_SYNCHRO,
+    connexionsParServeur: configuration.plafondConnexionsServeur,
+  };
   const minuterie = dependances.minuterie ?? MINUTERIE_DU_SYSTEME;
+  const compterLesPassages = creerCompteurs(minuterie.maintenant, ADRESSES_DU_PASSAGE_MAX);
   const connexions = new Set<Connexion>();
   const clients = new Map<Connexion, ReturnType<Hocuspocus["handleConnection"]>>();
   let reservees = 0;
@@ -363,19 +378,55 @@ export function creerSynchronisation(dependances: DependancesDeSynchro): Synchro
       : undefined;
   }
 
-  async function passer(requete: IncomingMessage, socket: Duplex, tete: Buffer): Promise<void> {
-    const adresse = adresseDe(lue(requete), configuration.proxysDeConfiance);
-    const examen = await examiner(requete, adresse);
-    const statut = examen.issue === "refus" ? examen.statut : plafondAtteint(examen.identite);
-    if (examen.issue === "refus" || statut !== undefined) {
+  // F-049-AC1, AC2 : compté avant toute lecture de session, donc sans requête vers la base ; le
+  // refus est écrit ici.
+  function passageDansLaLimite(adresse: string, socket: Duplex): boolean {
+    const { permise, attenteS } = compterLesPassages(`passage|${reseauDe(adresse)}`, {
+      fenetreS: FENETRE_DU_PASSAGE_S,
+      max: configuration.limitePassageWebsocket,
+    });
+    if (!permise) {
       journal.evenementDeSynchro({
         type: "connexion-refusee",
         adresse,
-        idCompte: examen.issue === "acceptee" ? examen.identite.idCompte : undefined,
-        motif: examen.issue === "refus" ? examen.motif : "quota-atteint",
-        code: statut,
+        motif: "quota-atteint",
+        code: STATUTS.tropDeConnexionsDuCompte,
       });
-      refuserLePassage(socket, statut ?? STATUTS.erreurInterne);
+      refuserLePassage(socket, STATUTS.tropDeConnexionsDuCompte, attenteS);
+    }
+    return permise;
+  }
+
+  // Le refus d'une demande examinée : journalisé, puis écrit sur la socket (503 : Retry-After, AC6).
+  function refuser(
+    socket: Duplex,
+    adresse: string,
+    examen: Examen,
+    statut: number | undefined,
+  ): void {
+    journal.evenementDeSynchro({
+      type: "connexion-refusee",
+      adresse,
+      idCompte: examen.issue === "acceptee" ? examen.identite.idCompte : undefined,
+      motif: examen.issue === "refus" ? examen.motif : "quota-atteint",
+      code: statut,
+    });
+    refuserLePassage(
+      socket,
+      statut ?? STATUTS.erreurInterne,
+      statut === STATUTS.serveurPlein ? ATTENTE_SERVEUR_PLEIN_S : undefined,
+    );
+  }
+
+  async function passer(requete: IncomingMessage, socket: Duplex, tete: Buffer): Promise<void> {
+    const adresse = adresseDe(lue(requete), configuration.proxysDeConfiance);
+    if (!passageDansLaLimite(adresse, socket)) {
+      return;
+    }
+    const examen = await examiner(requete, adresse);
+    const statut = examen.issue === "refus" ? examen.statut : plafondAtteint(examen.identite);
+    if (examen.issue === "refus" || statut !== undefined) {
+      refuser(socket, adresse, examen, statut);
       return;
     }
     if (socket.destroyed) {

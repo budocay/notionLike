@@ -49,6 +49,10 @@ interface EtatDocument {
   abandonne: boolean;
   decharge: boolean;
   annulerLaRelance?: (() => void) | undefined;
+  // Copie du document d'espace qui sert au contrôle de la version : bâtie à la première mise à jour,
+  // puis tenue à jour par les mises à jour admises, sans recopier le document à chacune (F-049-AC11).
+  // Jetée dès qu'elle peut différer du document.
+  copieDeVersion?: Y.Doc | undefined;
   // Les écritures d'un document se suivent : un essai encodé plus tôt ne passe jamais après un autre.
   file: Promise<void>;
 }
@@ -151,6 +155,18 @@ export function versionAdmiseApres(document: Y.Doc, miseAJour: Uint8Array): bool
   const copie = new Y.Doc({ gc: true });
   try {
     Y.applyUpdate(copie, Y.encodeStateAsUpdate(document));
+    return versionAdmiseSur(copie, miseAJour);
+  } catch {
+    return false;
+  } finally {
+    copie.destroy();
+  }
+}
+
+// Le même contrôle sur une copie qui reflète le document : la mise à jour y est appliquée, la copie
+// la garde. Quiconque l'appelle la jette si la mise à jour n'est finalement pas appliquée au document.
+function versionAdmiseSur(copie: Y.Doc, miseAJour: Uint8Array): boolean {
+  try {
     const avant = versionDe(copie);
     Y.applyUpdate(copie, miseAJour);
     const apres = versionDe(copie);
@@ -158,9 +174,18 @@ export function versionAdmiseApres(document: Y.Doc, miseAJour: Uint8Array): bool
     return apres.bienFormee && estAdmise(apres.lue) && (!avant.bienFormee || sansBaisse);
   } catch {
     return false;
-  } finally {
-    copie.destroy();
   }
+}
+
+// Deux documents ont les mêmes structures quand leurs vecteurs d'état sont égaux : coût du nombre de
+// clients, non de la taille du document.
+function memesStructures(a: Y.Doc, b: Y.Doc): boolean {
+  const vecteurA = Y.decodeStateVector(Y.encodeStateVector(a));
+  const vecteurB = Y.decodeStateVector(Y.encodeStateVector(b));
+  return (
+    vecteurA.size === vecteurB.size &&
+    [...vecteurA].every(([client, horloge]) => vecteurB.get(client) === horloge)
+  );
 }
 
 // Les horloges connues d'un document, étendues par les structures d'une mise à jour. Un trou
@@ -208,6 +233,21 @@ export function laisseDesStructuresEnAttente(document: Y.Doc, miseAJour: Uint8Ar
   );
 }
 
+// Même réponse que `Y.snapshotContainsUpdate(Y.snapshot(document), miseAJour)`, sans parcourir tout
+// le document quand une structure de la mise à jour lui est inconnue (réponse fausse) ou que la mise
+// à jour n'efface rien (réponse vraie) : seul l'effacement d'éléments connus passe par l'instantané.
+function nApporteRien(document: Y.Doc, miseAJour: Uint8Array): boolean {
+  const { structs, ds } = Y.decodeUpdate(miseAJour);
+  const connues = Y.decodeStateVector(Y.encodeStateVector(document));
+  const toutesConnues = structs.every(
+    (structure) => structure.id.clock + structure.length <= (connues.get(structure.id.client) ?? 0),
+  );
+  if (!toutesConnues) {
+    return false;
+  }
+  return ds.clients.size === 0 || Y.snapshotContainsUpdate(Y.snapshot(document), miseAJour);
+}
+
 function aDesStructuresEnAttente(doc: Y.Doc): boolean {
   return doc.store.pendingStructs !== null || doc.store.pendingDs !== null;
 }
@@ -241,8 +281,40 @@ export function creerStockage(dependances: Dependances): Stockage {
   }
 
   // F-012-AC21 : un document déchargé avant qu'un essai réussisse n'est plus jamais écrit.
+  function jeterLaCopie(etat: EtatDocument): void {
+    etat.copieDeVersion?.destroy();
+    etat.copieDeVersion = undefined;
+  }
+
+  // La copie, rebâtie depuis le document si elle n'en a plus les structures.
+  function copieDe(etat: EtatDocument): Y.Doc {
+    const { copieDeVersion, document } = etat;
+    if (copieDeVersion !== undefined && memesStructures(copieDeVersion, document)) {
+      return copieDeVersion;
+    }
+    jeterLaCopie(etat);
+    const neuve = new Y.Doc({ gc: true });
+    Y.applyUpdate(neuve, Y.encodeStateAsUpdate(document));
+    etat.copieDeVersion = neuve;
+    return neuve;
+  }
+
+  function versionAdmise(etat: EtatDocument, miseAJour: Uint8Array): boolean {
+    let admise: boolean;
+    try {
+      admise = versionAdmiseSur(copieDe(etat), miseAJour);
+    } catch {
+      admise = false;
+    }
+    if (!admise) {
+      jeterLaCopie(etat);
+    }
+    return admise;
+  }
+
   function decharger(etat: EtatDocument): void {
     etat.decharge = true;
+    jeterLaCopie(etat);
     annulerLaRelance(etat);
     if (etat.enEchec && !etat.abandonne) {
       journal.evenementDeSynchro({ type: "instantane-non-enregistre", document: etat.nom });
@@ -399,7 +471,7 @@ export function creerStockage(dependances: Dependances): Stockage {
       let apport: Uint8Array;
       let incomplete: boolean;
       try {
-        if (Y.snapshotContainsUpdate(Y.snapshot(document), miseAJour)) {
+        if (nApporteRien(document, miseAJour)) {
           return;
         }
         apport = Y.diffUpdate(miseAJour, Y.encodeStateVector(document));
@@ -415,7 +487,7 @@ export function creerStockage(dependances: Dependances): Stockage {
         });
         throw refus("erreur-interne");
       }
-      if (etat.cle.type === "espace" && !versionAdmiseApres(document, miseAJour)) {
+      if (etat.cle.type === "espace" && !versionAdmise(etat, miseAJour)) {
         journal.evenementDeSynchro({
           type: "limite-atteinte",
           document: etat.nom,
@@ -424,6 +496,7 @@ export function creerStockage(dependances: Dependances): Stockage {
         throw refus("version-refusee");
       }
       if (etat.tailleStockee + etat.accumule + apport.byteLength > reglages.octetsParDocument) {
+        jeterLaCopie(etat);
         journal.evenementDeSynchro({
           type: "limite-atteinte",
           document: etat.nom,
@@ -431,7 +504,12 @@ export function creerStockage(dependances: Dependances): Stockage {
         });
         throw refus("document-trop-grand");
       }
-      await controlerLeQuota(etat);
+      try {
+        await controlerLeQuota(etat);
+      } catch (erreur) {
+        jeterLaCopie(etat);
+        throw erreur;
+      }
     },
     async essayerLesRelances() {
       await Promise.all([...relances].map((etat) => essayer(etat)));

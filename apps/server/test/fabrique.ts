@@ -33,6 +33,7 @@ const HOTE = "127.0.0.1";
 const SECRET = "fabrique-d-essai-de-trente-deux-signes";
 const MOT_DE_PASSE = "mot-de-passe-de-la-fabrique";
 const DELAI_D_ARRET_MS = 8000;
+const LIMITE_PASSAGE_MAX = 100_000;
 
 export interface OptionsDeLaFabrique {
   // `URL_PUBLIQUE` ; à défaut, l'origine du serveur lui-même.
@@ -44,6 +45,12 @@ export interface OptionsDeLaFabrique {
   // Une défaillance provoquée du chargement ou de l'enregistrement d'un document : la fonction est
   // appelée avant chaque lecture ou écriture d'instantané et peut lever.
   readonly defaillance?: Defaillance;
+  // `LIMITE_PASSAGE_WEBSOCKET` (F-049-AC1) ; à défaut, le maximum admis, pour que les essais qui
+  // ouvrent beaucoup de connexions depuis la même adresse n'atteignent pas la limite de la production.
+  readonly limitePassageWebsocket?: number;
+  // Enveloppe la base que reçoit le serveur (compter ses requêtes, F-049-AC2) ; `serveur.base`
+  // reste la base d'origine.
+  readonly observerLaBase?: (base: Base) => Base;
 }
 
 // L'horloge injectée : le temps du système, que le test peut avancer. Un rappel programmé part à
@@ -189,6 +196,7 @@ export async function demarrerServeurDEssai(
     URL_PUBLIQUE: urlPublique,
     ORIGINES_AUTORISEES: (options.originesAutorisees ?? []).join(","),
     PROXYS_DE_CONFIANCE: "1",
+    LIMITE_PASSAGE_WEBSOCKET: String(options.limitePassageWebsocket ?? LIMITE_PASSAGE_MAX),
   });
   const { base } = await ouvrirBaseEmbarqueeMigree();
   const horloge = creerHorloge();
@@ -205,7 +213,7 @@ export async function demarrerServeurDEssai(
   async function ecouter(): Promise<Ecoute> {
     const { application, synchronisation } = assembler({
       configuration,
-      base,
+      base: options.observerLaBase?.(base) ?? base,
       journal,
       essai: {
         reglages,

@@ -256,11 +256,15 @@ describe("fabrique d'essai (F-012-AC36)", () => {
         relanceDEnregistrementMs: 10_000,
         periodeDeReverificationMs: 60_000,
       });
+      // F-049-AC7, AC1 : le plafond du serveur et la limite de passage se règlent par l'environnement ;
+      // leur défaut (500) est la limite publiée, vérifiée ci-dessous.
       expect(Object.keys(lireConfiguration(ENV_D_ESSAI)).sort()).toEqual(
         [
           "cookiesSecurises",
           "hote",
+          "limitePassageWebsocket",
           "originesAutorisees",
+          "plafondConnexionsServeur",
           "port",
           "proxysDeConfiance",
           "secretDesSessions",

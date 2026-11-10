@@ -16,8 +16,12 @@ export type Consommer = (cle: string, plafond: Plafond) => Decision;
 const MS_PAR_SECONDE = 1000;
 const ENTREES_MAX = 100_000;
 
-// L'horloge, en millisecondes, est injectable pour les tests des fenêtres (F-011 H10).
-export function creerCompteurs(horloge: () => number = Date.now): Consommer {
+// L'horloge, en millisecondes, est injectable pour les tests des fenêtres (F-011 H10), et le nombre
+// d'entrées retenues se règle (F-049-AC5) : il ne vaut 100 000 que par défaut.
+export function creerCompteurs(
+  horloge: () => number = Date.now,
+  entreesMax: number = ENTREES_MAX,
+): Consommer {
   const fenetres = new Map<string, { fin: number; compte: number }>();
 
   // Borne la mémoire : au plafond, les fenêtres closes sont oubliées, puis la plus ancienne.
@@ -28,14 +32,14 @@ export function creerCompteurs(horloge: () => number = Date.now): Consommer {
       }
     }
     const [plusAncienne] = fenetres.keys();
-    if (fenetres.size >= ENTREES_MAX && plusAncienne !== undefined) {
+    if (fenetres.size >= entreesMax && plusAncienne !== undefined) {
       fenetres.delete(plusAncienne);
     }
   }
 
   return (cle, plafond) => {
     const maintenant = horloge();
-    if (fenetres.size >= ENTREES_MAX) {
+    if (fenetres.size >= entreesMax) {
       faireDeLaPlace(maintenant);
     }
     const ouverte = fenetres.get(cle);

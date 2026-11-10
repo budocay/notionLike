@@ -25,6 +25,9 @@ const COMPTES_PAR_DEFAUT = {
   urlPublique: URL_PUBLIQUE_D_ESSAI,
   cookiesSecurises: false,
   proxysDeConfiance: 0,
+  // F-049-AC7, AC1 : les valeurs par défaut des deux plafonds réglables.
+  plafondConnexionsServeur: 500,
+  limitePassageWebsocket: 30,
 };
 
 const URL_FACTICE = `postgres://notionlike:${MOT_DE_PASSE_FACTICE}@127.0.0.1:5432/notionlike`;
@@ -386,6 +389,7 @@ describe("raisons du refus (F-031-AC12)", () => {
       "entier attendu",
       "port hors bornes : 65535 au plus",
       "valeur non reconnue : development, test ou production",
+      "entier de 1 à 100000 attendu",
     ]);
     expect(Object.values(RAISONS)).toEqual(RAISONS_DE_REFUS);
   });
@@ -414,6 +418,11 @@ describe("raisons du refus (F-031-AC12)", () => {
     [RAISONS.entier, "PORT", { ...ENV_D_ESSAI, PORT: "trois-mille" }],
     [RAISONS.horsBornes, "PORT", { ...ENV_D_ESSAI, PORT: "70000" }],
     [RAISONS.modeInconnu, "NODE_ENV", { ...ENV_D_ESSAI, NODE_ENV: "prod" }],
+    [
+      RAISONS.entierDeUnAMille,
+      "PLAFOND_CONNEXIONS_SERVEUR",
+      { ...ENV_D_ESSAI, PLAFOND_CONNEXIONS_SERVEUR: "0" },
+    ],
   ];
 
   it("F-031-AC12 chaque raison de la liste est éprouvée par un cas", () => {

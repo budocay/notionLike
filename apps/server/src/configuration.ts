@@ -12,6 +12,24 @@ const PROTOCOLES_POSTGRES = ["postgres:", "postgresql:"];
 const PROTOCOLES_PUBLICS = ["http:", "https:"];
 const SEPARATEUR_DES_ORIGINES = ",";
 const LONGUEUR_MIN_DU_SECRET = 32;
+const PLAFOND_MAX = 100_000;
+export const PLAFOND_CONNEXIONS_PAR_DEFAUT = 500;
+export const LIMITE_PASSAGE_PAR_DEFAUT = 30;
+
+// Un entier de 1 à 100 000, écrit en chiffres (F-049-AC7) ; `defaut` si la variable est absente.
+function entierBorne(defaut: number): z.ZodType<number, string | undefined> {
+  return z
+    .string(RAISONS.entierDeUnAMille)
+    .regex(/^\d+$/, RAISONS.entierDeUnAMille)
+    .default(String(defaut))
+    .transform(Number)
+    .pipe(
+      z
+        .number(RAISONS.entierDeUnAMille)
+        .min(1, RAISONS.entierDeUnAMille)
+        .max(PLAFOND_MAX, RAISONS.entierDeUnAMille),
+    );
+}
 
 export interface Configuration {
   readonly hote: string;
@@ -25,6 +43,10 @@ export interface Configuration {
   // F-009-AC9 : réglé ici, jamais laissé à la déduction de better-auth.
   readonly cookiesSecurises: boolean;
   readonly proxysDeConfiance: number;
+  // F-049-AC7 : connexions de synchronisation ouvertes en même temps pour tout le serveur.
+  readonly plafondConnexionsServeur: number;
+  // F-049-AC1 : demandes de passage en WebSocket admises par adresse et par minute.
+  readonly limitePassageWebsocket: number;
 }
 
 export type Environnement = Readonly<Record<string, string | undefined>>;
@@ -41,6 +63,7 @@ export const RAISONS = {
   entier: "entier attendu",
   horsBornes: "port hors bornes : 65535 au plus",
   modeInconnu: "valeur non reconnue : development, test ou production",
+  entierDeUnAMille: "entier de 1 à 100000 attendu",
 } as const;
 
 export type RaisonDeRefus = (typeof RAISONS)[keyof typeof RAISONS];
@@ -57,6 +80,7 @@ export const RAISONS_DE_REFUS: readonly RaisonDeRefus[] = Object.freeze([
   RAISONS.entier,
   RAISONS.horsBornes,
   RAISONS.modeInconnu,
+  RAISONS.entierDeUnAMille,
 ]);
 
 export interface VariableRefusee {
@@ -152,9 +176,12 @@ const schemaEnvironnement = z.object({
     .default("0")
     .transform(Number)
     .pipe(z.int(RAISONS.entier)),
+  PLAFOND_CONNEXIONS_SERVEUR: entierBorne(PLAFOND_CONNEXIONS_PAR_DEFAUT),
+  LIMITE_PASSAGE_WEBSOCKET: entierBorne(LIMITE_PASSAGE_PAR_DEFAUT),
 });
 
-const VARIABLES = Object.keys(schemaEnvironnement.shape);
+// Les variables que le serveur lit : chacune est déclarée dans l'exemple (F-049-AC8).
+export const VARIABLES = Object.keys(schemaEnvironnement.shape);
 
 // Le mot de passe d'une URL y est encodé ; un encodage illisible le laisse tel quel.
 function motDePasseDe(url: string): string | undefined {
@@ -224,5 +251,7 @@ export function lireConfiguration(env: Environnement): Configuration {
     cookiesSecurises:
       lu.data.NODE_ENV === "production" || lu.data.URL_PUBLIQUE.startsWith("https://"),
     proxysDeConfiance: lu.data.PROXYS_DE_CONFIANCE,
+    plafondConnexionsServeur: lu.data.PLAFOND_CONNEXIONS_SERVEUR,
+    limitePassageWebsocket: lu.data.LIMITE_PASSAGE_WEBSOCKET,
   });
 }

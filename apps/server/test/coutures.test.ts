@@ -335,6 +335,11 @@ describe("appelants de la configuration (F-031-AC14)", () => {
       ],
       // Les aides et les entrées d'essai lisent une configuration acceptée.
       "apps/server/test/aides.ts": ["lireConfiguration"],
+      // F-049-AC7, AC8 : les plafonds réglables et les variables déclarées.
+      "apps/server/test/configuration-plafonds.test.ts": [
+        "ErreurConfiguration",
+        "lireConfiguration",
+      ],
       "apps/server/test/configuration.test.ts": [
         "ErreurConfiguration",
         "MOT_DE_PASSE_FACTICE",
