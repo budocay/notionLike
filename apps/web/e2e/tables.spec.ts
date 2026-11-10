@@ -493,7 +493,7 @@ test("F-038-AC4 F-038-AC5 avec un pointeur imprécis, le « + » de 44 pixels re
   await contexte.close();
 });
 
-test("F-038-AC4 F-038-AC5 pendant tout le défilement, le « + » (44 pixels, pointeur imprécis ou fenêtre étroite) reste dans la rangée d'en-têtes et ne recouvre aucune cellule du corps, ni au début, ni au milieu, ni à la fin", async ({
+test("F-038-AC4 F-038-AC5 F-038-AC13 pendant tout le défilement, le « + » (44 pixels, pointeur imprécis ou fenêtre étroite) reste dans la rangée d'en-têtes et ne recouvre aucune cellule du corps, ni au début, ni au milieu, ni à la fin", async ({
   browser,
   baseURL,
 }) => {
@@ -555,7 +555,7 @@ test("F-038-AC4 F-038-AC5 pendant tout le défilement, le « + » (44 pixels, po
   await contexte.close();
 });
 
-test("F-038-AC3 le bouton « Ajouter une colonne » de la barre d'outils prend la largeur de son texte, non celle de la barre, à 1280 comme à 360", async ({
+test("F-038-AC14 le bouton « Ajouter une colonne » de la barre d'outils prend la largeur de son texte, non celle de la barre, à 1280 comme à 360", async ({
   page,
 }) => {
   await creerUneTableDeColonnes(page, 2);
