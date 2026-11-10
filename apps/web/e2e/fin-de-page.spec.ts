@@ -4,14 +4,9 @@
 // en dernier, un clic dans la zone dessous donne un paragraphe où `fin` est saisi. Contexte tactile :
 // même chose avec `tap`. Rechargement : la page porte exactement ces blocs. Hors des hooks tant que
 // D-003 n'est pas levée. À la main, par le dev (H5) : le clavier virtuel sur un appareil tactile réel.
-// Découpage (AC12) : la spec décrit un seul parcours (souris, puis toucher sur un troisième bloc,
-// rechargement final). Il est joué en deux tests, un par contexte, chacun complet (Entrée trois
-// fois, second bloc code, geste dans la zone, rechargement), avec la même fonction `scenario`. Ce
-// n'est pas une contrainte de Playwright : dans un contexte `hasTouch`, `click()` reste une souris et
-// `tap()` y est le toucher. Deux contextes gardent un pointeur fin pour la souris, et un pointeur
-// tactile pour le toucher, comme deux appareils réels. Le geste se porte tout en bas de la zone,
-// dans l'espace vide sous le
-// dernier bloc, et non au centre de la zone : c'est ce qui prouve qu'elle atteint le bas de la page.
+// Un seul parcours, comme la spec : un contexte tactile (`hasTouch`) où `click()` reste une souris et
+// `tap()` est le toucher. Le geste se porte tout en bas de la zone, dans l'espace vide sous le
+// dernier bloc, et non au centre : c'est ce qui prouve qu'elle atteint le bas de la page.
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { contexteTactile } from "./aides-ecrans.ts";
@@ -69,7 +64,24 @@ async function gesteEnBas(
   await agir({ x: (boite?.width ?? 0) / 2, y: (boite?.height ?? 0) - 2 });
 }
 
-async function scenario(page: Page, geste: (zoneDeFin: Locator) => Promise<void>): Promise<void> {
+async function ajouterUnBlocCode(
+  page: Page,
+  zone: Locator,
+  texte: string,
+  total: number,
+): Promise<void> {
+  await page.keyboard.press("Enter");
+  await page.keyboard.type("```json ");
+  await page.keyboard.type(texte);
+  await expect(zone.locator("pre")).toHaveCount(total);
+}
+
+test("F-040-AC12 souris puis toucher : Entrée trois fois sort du bloc code, un clic puis un `tap` sous le dernier bloc créent un paragraphe, la page relue porte exactement ces blocs", async ({
+  browser,
+  baseURL,
+}) => {
+  const contexte = await contexteTactile(browser, baseURL, LARGEUR_TACTILE);
+  const page = await contexte.newPage();
   const console_ = ecouterLaConsole(page);
   await ouvrir(page);
   await creerPageNommee(page, "Fin de page");
@@ -77,37 +89,19 @@ async function scenario(page: Page, geste: (zoneDeFin: Locator) => Promise<void>
   await zone.click();
   await paragrapheSousLeBloc(page, zone, "suite");
 
-  await page.keyboard.press("Enter");
-  await page.keyboard.type("```json ");
-  await page.keyboard.type("x");
-  await expect(zone.locator("pre")).toHaveCount(2);
+  await ajouterUnBlocCode(page, zone, "x", 2);
   const zoneDeFin = page.locator("[data-fin-de-page]");
-  await geste(zoneDeFin);
+  await gesteEnBas(zoneDeFin, (position) => zoneDeFin.click({ position }));
   await page.keyboard.type("fin");
 
-  const attendu = { codes: ["{ test }", "x"], paragraphes: ["suite", "fin"] };
+  await ajouterUnBlocCode(page, zone, "y", 3);
+  await gesteEnBas(zoneDeFin, (position) => zoneDeFin.tap({ position }));
+  await page.keyboard.type("toucher");
+
+  const attendu = { codes: ["{ test }", "x", "y"], paragraphes: ["suite", "fin", "toucher"] };
   expect(await lesBlocs(zone)).toEqual(attendu);
   await recharger(page);
   expect(await lesBlocs(zoneDeSaisie(page))).toEqual(attendu);
   expect(console_).toEqual([]);
-}
-
-test("F-040-AC12 souris : Entrée trois fois sort du bloc code, un clic sous le dernier bloc crée un paragraphe, la page relue porte exactement ces blocs", async ({
-  page,
-}) => {
-  await scenario(page, (zoneDeFin) =>
-    gesteEnBas(zoneDeFin, (position) => zoneDeFin.click({ position })),
-  );
-});
-
-test("F-040-AC12 tactile : le même scénario, la zone sous le dernier bloc touchée par `tap`", async ({
-  browser,
-  baseURL,
-}) => {
-  const contexte = await contexteTactile(browser, baseURL, LARGEUR_TACTILE);
-  const page = await contexte.newPage();
-  await scenario(page, (zoneDeFin) =>
-    gesteEnBas(zoneDeFin, (position) => zoneDeFin.tap({ position })),
-  );
   await contexte.close();
 });

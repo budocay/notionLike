@@ -2,15 +2,16 @@
 // consommateur dont le test les exerce, et les appelants des composants de la page, comme les états que
 // rend la zone principale, sont énumérés. Lit le texte des sources et du test de comportement.
 import type { PageLue } from "@notionlike/document";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 
 import { COQUILLE } from "../../src/interface/composants/coquille.classes.ts";
 import { EDITION } from "../../src/interface/composants/edition.classes.ts";
-import { type Selection, ZonePrincipale } from "../../src/interface/ZonePrincipale.tsx";
+import type { Selection } from "../../src/interface/ZonePrincipale.tsx";
 import type { EtatSessionPage } from "../../src/page/session-page.ts";
 import { lire, lireDossier } from "../aides-disque.ts";
+import { rendreLaZone } from "../aides-session-page.tsx";
 
 // Couture des composants de présentation de la page (F-040-AC7) : qui rend CorpsDePage, ZoneDEdition
 // et ZoneDeSaisie, et qui leur passe la variante de page (`enColonne`) ou `finDePage`.
@@ -131,9 +132,7 @@ const VARIANTES_ATTENDUES: Readonly<Record<string, Variante>> = {
 
 /** Rend l'état et lit la variante portée, puis démonte. */
 function rendu({ selection, page }: EtatDeLaZone): Variante {
-  const { container } = render(
-    <ZonePrincipale selection={selection} espaceVide={false} page={page} />,
-  );
+  const { container } = rendreLaZone({ selection, espaceVide: false, page });
   const zone = container.querySelector("main");
   const corps = zone?.children[1];
   const variante = {

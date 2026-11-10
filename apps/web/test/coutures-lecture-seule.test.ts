@@ -40,12 +40,7 @@ const COMPOSANTS_CHANGES: Readonly<
     production: { "src/interface/ZonePrincipale.tsx": "lectureSeule=" },
   },
   ZonePrincipale: {
-    appelants: [
-      "src/interface/Application.tsx",
-      "test/aides-session-page.tsx",
-      // F-040 : la couture des états rendus (variante de page), sans lecture seule.
-      "test/edition/fin-de-page-coutures.test.tsx",
-    ],
+    appelants: ["src/interface/Application.tsx", "test/aides-session-page.tsx"],
     production: { "src/interface/Application.tsx": "lectureSeule=" },
   },
   EcranDeLaCorbeille: {

@@ -3,7 +3,7 @@
 // lecture seule, la convergence de deux répliques et les annonces ; jouées par l'éditeur monté
 // comme l'application le monte, document lu par `yjs` seul.
 import { act, cleanup, fireEvent } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 
 import {
@@ -33,11 +33,18 @@ import {
   presserAvecMod,
   type Replique,
   refuserLaSortieDuBlocCode,
+  selectionDansLeBloc,
   selectionnerDansLeBloc,
   selectionnerLeBlocEntier,
   taper,
   zoneDeSaisie,
 } from "./aides-edition.tsx";
+
+/** Ce que le test lit de l'éditeur monté : ses retraits d'écoute et sa destruction. */
+interface EditeurEspionne {
+  off: (evenement: string, ecoute: unknown) => unknown;
+  destroy: () => void;
+}
 
 const ALT_MAJ = { altKey: true, shiftKey: true } as const;
 
@@ -277,6 +284,7 @@ describe("clic ou toucher dans la zone (F-040-AC2, AC3)", () => {
       expect(emises).toEqual([]);
       expect(lu(doc)).toBe(`<paragraph>premier</paragraph><paragraph>${attendu}</paragraph>`);
       expect(blocDuCurseur().texte).toBe(attendu);
+      expect(selectionDansLeBloc()).toEqual({ ancre: attendu.length, tete: attendu.length });
       expect(document.activeElement).toBe(zoneDeSaisie());
       expect(regionDEtat()).toBe("");
     },
@@ -627,24 +635,28 @@ describe("convergence de deux répliques (F-040-AC8)", () => {
 describe("annonces (F-040-AC9)", () => {
   it("F-040-AC9 au démontage, une écoute `transaction` de moins est posée à la destruction de l'éditeur qu'avant le démontage : celle des annonces est retirée par son arrêt, avant la destruction", () => {
     monterLEditeur(documentForge(bloc("codeBlock", "x")));
-    const editeur = (
-      zoneDeSaisie() as HTMLElement & {
-        editor: { callbacks: Record<string, unknown[] | undefined>; destroy: () => void };
-      }
-    ).editor;
-    const ecoutes = (): number => editeur.callbacks.transaction?.length ?? 0;
-    const avant = ecoutes();
+    const editeur = (zoneDeSaisie() as HTMLElement & { editor: EditeurEspionne }).editor;
+    const appels: string[] = [];
+    const retirer = editeur.off.bind(editeur);
     const detruire = editeur.destroy.bind(editeur);
-    const alaDestruction: number[] = [];
-    editeur.destroy = () => {
-      alaDestruction.push(ecoutes());
+    vi.spyOn(editeur, "off").mockImplementation((evenement, ecoute) => {
+      // L'écoute des annonces est celle qui porte l'état « en attente » de fin de page.
+      appels.push(
+        evenement === "transaction" && String(ecoute).includes("enAttente")
+          ? "off:annonces"
+          : "off",
+      );
+      retirer(evenement, ecoute);
+    });
+    vi.spyOn(editeur, "destroy").mockImplementation(() => {
+      appels.push("destroy");
       detruire();
-    };
+    });
 
     cleanup();
 
-    expect(avant).toBeGreaterThan(1);
-    expect(alaDestruction).toEqual([avant - 1]);
+    expect(appels).toContain("off:annonces");
+    expect(appels.indexOf("off:annonces")).toBeLessThan(appels.indexOf("destroy"));
   });
 
   it("F-040-AC9 un clic dans la zone sans que l'éditeur ait eu le focus : la région d'état naît vide puis dit le texte au rendu suivant, pour être lue", () => {

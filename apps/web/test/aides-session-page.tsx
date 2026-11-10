@@ -1,7 +1,7 @@
 // Aides des tests de la session de page : une session démarrée sur un document que le test tient,
 // rendue par la zone principale comme l'application le fait.
 import type { PageLue } from "@notionlike/document";
-import { act, render } from "@testing-library/react";
+import { act, render, type RenderResult } from "@testing-library/react";
 import { type ComponentProps, type ReactElement, StrictMode, useSyncExternalStore } from "react";
 import { afterEach } from "vitest";
 import * as Y from "yjs";
@@ -110,6 +110,11 @@ export function rendreLaSession(session: SessionPage, idPage: string = PAGE_A): 
       <PageDEssai session={session} page={page} />
     </StrictMode>,
   );
+}
+
+/** Rend la zone principale avec ces propriétés, comme l'application le fait (états rendus, F-040-AC7). */
+export function rendreLaZone(proprietes: ComponentProps<typeof ZonePrincipale>): RenderResult {
+  return render(<ZonePrincipale {...proprietes} />);
 }
 
 /** Rend par la zone principale une table prête, sous cet identifiant, comme l'application le fait. */

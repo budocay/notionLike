@@ -258,10 +258,7 @@ function useVersLesCommandesDeDeplacement(refBarre: RefObject<HTMLDivElement | n
   };
 }
 
-/**
- * Texte de la région d'état de l'éditeur, qui n'existe que le focus dedans (`useLiensHorsEditeur`) :
- * menu slash ouvert, le nombre de commandes listées, à chaque changement du filtre (F-005-AC22).
- */
+/** La région d'état de l'éditeur, relue à chaque annonce et à chaque changement du menu. */
 function useRegionDEtat(
   barre: Barre,
   annonce: string,
@@ -270,6 +267,10 @@ function useRegionDEtat(
   return regionDEtat(barre, useAnnonceRelue(barre.focusDedans, annonce), menu);
 }
 
+/**
+ * Texte de la région d'état de l'éditeur, qui n'existe que le focus dedans (`useLiensHorsEditeur`) :
+ * menu slash ouvert, le nombre de commandes listées, à chaque changement du filtre (F-005-AC22).
+ */
 function regionDEtat(
   barre: Barre,
   annonce: string,
