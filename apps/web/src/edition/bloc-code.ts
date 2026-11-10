@@ -17,7 +17,7 @@ import { keydownHandler } from "@tiptap/pm/keymap";
 import { AttrStep } from "@tiptap/pm/transform";
 import type { EditorView } from "@tiptap/pm/view";
 
-import { gestionnaireDAnnulation } from "./liaison.ts";
+import { estAppliqueeDepuisYjs, gestionnaireDAnnulation } from "./liaison.ts";
 import { langageAdmis } from "./langages.ts";
 import { BLOC_CODE } from "./commandes-de-bloc.ts";
 import {
@@ -29,7 +29,6 @@ import {
   type SelectionDuBlocCode,
   selectionDuBlocCode,
 } from "./indentation.ts";
-import { estAppliqueeDepuisYjs } from "./liaison.ts";
 
 const ATTRIBUT_DU_LANGAGE = "language";
 // Trois accents graves ou tildes, un identifiant facultatif sans espace, puis l'espace (F-005-AC2) :
