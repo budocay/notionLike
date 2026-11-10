@@ -200,7 +200,7 @@ describe("paquets qui dépendent du document", () => {
     expect(dependantsDuPaquet(essais)).toEqual(["apps/x", "packages/y"]);
   });
 
-  it("F-017-AC25 F-018-AC8 exactement apps/server et apps/web en dépendent : chacun passe sa vérification de types, et ses tests sont un projet du même pnpm test", () => {
+  it("F-017-AC25 F-018-AC8 exactement apps/server et apps/web en dépendent : chacun passe sa vérification de types", () => {
     const manifestes = manifestesDuWorkspace();
     const dependants = dependantsDuPaquet(manifestes);
     expect(dependants).toEqual(["apps/server", "apps/web"]);
@@ -218,6 +218,8 @@ describe("paquets qui dépendent du document", () => {
         stdio: "pipe",
       });
     }
+    // F-054-AC4 F-054-AC9 : pire temps sous charge 43 117 ms (> 10 000 ms), délai non réduit ni
+    // allongé ici ; escalade au dev (le test se découpe ou la cause se cherche).
   }, 60_000);
 });
 
@@ -299,6 +301,7 @@ describe("structure", () => {
     expect(creerDocumentTable().lire()).toEqual({ colonnes: [], lignes: [] });
   });
 
+  // F-054-AC3 F-054-AC9 : délai de 18 000 ms (pire temps sous charge 5 974 ms).
   it("F-017-AC24 pnpm contrats finit sans violation", () => {
     const sortie = execFileSync("pnpm", ["contrats"], {
       cwd: RACINE,
@@ -307,5 +310,5 @@ describe("structure", () => {
     });
 
     expect(sortie).toMatch(/no dependency violations found/);
-  }, 60_000);
+  }, 18_000);
 });

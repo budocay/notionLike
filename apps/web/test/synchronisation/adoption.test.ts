@@ -26,11 +26,13 @@ import {
 vi.setConfig({ testTimeout: 30_000 });
 
 let serveur: ServeurDEssai;
+// F-054-AC5 : délai de hook de 27 000 ms (pire temps sous charge 8 786 ms).
 beforeAll(async () => {
   ({ serveur } = await serveurEtCompte());
-});
+}, 27_000);
 afterAll(async () => {
-  await serveur.fermer();
+  // F-054-AC6 : si beforeAll a échoué, aucun serveur n'existe ; ne pas masquer l'erreur d'origine.
+  await (serveur as ServeurDEssai | undefined)?.fermer();
 });
 afterEach(() => {
   fermerLesOnglets();
