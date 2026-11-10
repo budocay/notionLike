@@ -94,8 +94,9 @@ describe("couture du format du document d'espace (F-012-AC29)", () => {
     );
   });
 
+  // F-054-AC10 : pire temps sous charge 842 ms par test (délai de 60 000 ms conservé, marge 71 au moins 3).
   it(
-    "F-012-AC29 une arborescence écrite par l'interface publique, enregistrée puis rechargée après un redémarrage, est relue à l'identique",
+    "F-012-AC29 F-054-AC10 une arborescence écrite par l'interface publique, enregistrée puis rechargée après un redémarrage, est relue à l'identique",
     async () => {
       const { espace: neuf, nom } = await nouvelEspace();
       const original = creerFacade();

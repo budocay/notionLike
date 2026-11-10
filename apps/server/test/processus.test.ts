@@ -293,22 +293,17 @@ describe("service et arrêt", () => {
     DELAI_DES_TESTS_DE_PROCESSUS_MS,
   );
 
-  it(
-    "F-008-AC26 à SIGTERM, une fermeture de la base qui rejette par une erreur portant l'URL de connexion donne le code 1 et une phrase fixe, l'URL sur aucune des deux sorties",
-    async () => {
-      const processus = lancer({ ...ENV_D_ESSAI, PORT: "0" }, ENTREE_DONT_LA_BASE_NE_SE_FERME_PAS);
-      await urlDEcoute(processus);
+  // F-054-AC3 : délai de 7 000 ms (pire temps sous charge 2 097 ms).
+  it("F-008-AC26 F-054-AC3 à SIGTERM, une fermeture de la base qui rejette par une erreur portant l'URL de connexion donne le code 1 et une phrase fixe, l'URL sur aucune des deux sorties", async () => {
+    const processus = lancer({ ...ENV_D_ESSAI, PORT: "0" }, ENTREE_DONT_LA_BASE_NE_SE_FERME_PAS);
+    await urlDEcoute(processus);
 
-      processus.enfant.kill("SIGTERM");
+    processus.enfant.kill("SIGTERM");
 
-      expect(await processus.fin).toEqual({ code: 1, signal: null });
-      expect(processus.sortieDErreur()).toBe(
-        "Arrêt en échec : le serveur n'a pas pu tout fermer.\n",
-      );
-      expect(processus.lignesDuJournal().map(({ message }) => message)).toEqual(["ecoute"]);
-      expect(processus.sortieStandard()).not.toContain(URL_BASE_D_ESSAI);
-      expect(processus.sortieStandard()).not.toContain(MOT_DE_PASSE_D_ESSAI);
-    },
-    DELAI_DES_TESTS_DE_PROCESSUS_MS,
-  );
+    expect(await processus.fin).toEqual({ code: 1, signal: null });
+    expect(processus.sortieDErreur()).toBe("Arrêt en échec : le serveur n'a pas pu tout fermer.\n");
+    expect(processus.lignesDuJournal().map(({ message }) => message)).toEqual(["ecoute"]);
+    expect(processus.sortieStandard()).not.toContain(URL_BASE_D_ESSAI);
+    expect(processus.sortieStandard()).not.toContain(MOT_DE_PASSE_D_ESSAI);
+  }, 7_000);
 });
