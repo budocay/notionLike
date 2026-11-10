@@ -19,7 +19,6 @@ import {
   annuler,
   barreDeBlocs,
   blocDuCurseur,
-  cloreLHistorique,
   entrerDansLEditeur,
   laisserLeMenuSuivre,
   menuSlash,
@@ -40,10 +39,11 @@ import {
   zoneDeSaisie,
 } from "./aides-edition.tsx";
 
-/** Ce que le test lit de l'éditeur monté : ses retraits d'écoute et sa destruction. */
+/** Ce que le test lit de l'éditeur monté : ses écoutes `transaction` et sa destruction. */
 interface EditeurEspionne {
   off: (evenement: string, ecoute: unknown) => unknown;
   destroy: () => void;
+  callbacks: Record<string, unknown[] | undefined>;
 }
 
 const ALT_MAJ = { altKey: true, shiftKey: true } as const;
@@ -356,7 +356,6 @@ describe("Entrée trois fois en fin de bloc code (F-040-AC4, AC5)", () => {
     const { doc } = dansUnBloc("ab");
     presser("Enter");
     presser("Enter");
-    cloreLHistorique();
     presser("Enter");
     expect(lu(doc)).toBe("<codeblock>ab</codeblock><paragraph></paragraph>");
 
@@ -636,27 +635,19 @@ describe("annonces (F-040-AC9)", () => {
   it("F-040-AC9 au démontage, une écoute `transaction` de moins est posée à la destruction de l'éditeur qu'avant le démontage : celle des annonces est retirée par son arrêt, avant la destruction", () => {
     monterLEditeur(documentForge(bloc("codeBlock", "x")));
     const editeur = (zoneDeSaisie() as HTMLElement & { editor: EditeurEspionne }).editor;
-    const appels: string[] = [];
-    const retirer = editeur.off.bind(editeur);
+    const avant = (editeur.callbacks.transaction ?? []).length;
+    const comptes: number[] = [];
     const detruire = editeur.destroy.bind(editeur);
-    vi.spyOn(editeur, "off").mockImplementation((evenement, ecoute) => {
-      // L'écoute des annonces est celle qui porte l'état « en attente » de fin de page.
-      appels.push(
-        evenement === "transaction" && String(ecoute).includes("enAttente")
-          ? "off:annonces"
-          : "off",
-      );
-      retirer(evenement, ecoute);
-    });
     vi.spyOn(editeur, "destroy").mockImplementation(() => {
-      appels.push("destroy");
+      comptes.push((editeur.callbacks.transaction ?? []).length);
       detruire();
     });
 
     cleanup();
 
-    expect(appels).toContain("off:annonces");
-    expect(appels.indexOf("off:annonces")).toBeLessThan(appels.indexOf("destroy"));
+    // À la destruction, l'écoute des annonces est déjà retirée : une de moins qu'au montage.
+    expect(comptes).toHaveLength(1);
+    expect(comptes[0]).toBeLessThan(avant);
   });
 
   it("F-040-AC9 un clic dans la zone sans que l'éditeur ait eu le focus : la région d'état naît vide puis dit le texte au rendu suivant, pour être lue", () => {
@@ -709,6 +700,21 @@ describe("annonces (F-040-AC9)", () => {
     cliquer();
 
     expect(regionDEtat()).toBe(PARAGRAPHE_AJOUTE_APRES_LE_CODE);
+  });
+
+  it("F-040-AC9 clic qui ajoute, focus qui sort, clic dans la zone (dernier bloc paragraphe) : la région reste vide, aucune annonce périmée n'est redite", () => {
+    monterLEditeur(documentForge(bloc("codeBlock", "x")));
+    entrerDansLEditeur();
+    cliquer();
+    expect(regionDEtat()).toBe(PARAGRAPHE_AJOUTE_APRES_LE_CODE);
+
+    act(() => zoneDeSaisie().blur());
+    cliquer();
+
+    expect(regionDEtat()).toBe("");
+    act(() => zoneDeSaisie().blur());
+    entrerDansLEditeur();
+    expect(regionDEtat()).toBe("");
   });
 
   it("F-040-AC9 Entrée trois fois annonce « après le bloc de code » ; rien n'est annoncé quand rien n'est ajouté", () => {

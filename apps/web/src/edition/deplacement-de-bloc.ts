@@ -32,7 +32,7 @@ interface GestionnaireDAnnulation {
   stopCapturing(): void;
 }
 
-function gestionnaireDAnnulation(etat: EditorState): GestionnaireDAnnulation | undefined {
+export function gestionnaireDAnnulation(etat: EditorState): GestionnaireDAnnulation | undefined {
   const greffon: unknown = Reflect.get(etat, CLE_DE_L_ANNULATION);
   if (typeof greffon !== "object" || greffon === null || !("undoManager" in greffon)) {
     return undefined;

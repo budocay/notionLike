@@ -79,7 +79,7 @@ function annonceDeFin(transaction: Transaction): string | undefined {
 /**
  * Dit dans la région d'état chaque paragraphe ajouté (F-040-AC9). Une région dont le texte ne change
  * pas n'est pas relue : deux ajouts de suite disent donc le même texte, et la région est remise à
- * zéro à la première modification suivante du document. Rend l'arrêt de l'écoute.
+ * zéro à la première modification suivante du document ou à la sortie du focus. Rend l'arrêt de l'écoute.
  */
 export function annoncerLesAjoutsDeFin(
   editeur: Editor,
@@ -96,6 +96,17 @@ export function annoncerLesAjoutsDeFin(
       annoncer("");
     }
   };
+  // Le focus qui sort périme l'annonce : la région renaît à son retour et ne doit pas la redire.
+  const perimer = (): void => {
+    if (enAttente) {
+      enAttente = false;
+      annoncer("");
+    }
+  };
   editeur.on("transaction", suivre);
-  return () => void editeur.off("transaction", suivre);
+  editeur.on("blur", perimer);
+  return () => {
+    editeur.off("transaction", suivre);
+    editeur.off("blur", perimer);
+  };
 }

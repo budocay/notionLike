@@ -1,9 +1,11 @@
 // F-040-AC12 : sortie du bloc code et zone de fin de page dans un navigateur réel (Chromium).
-// Contexte souris : dans une page vide, trois accents graves, `json` et une espace ; `{ test }` puis
-// Entrée trois fois donnent un paragraphe sous le bloc, où `suite` est saisi ; un second bloc code
-// en dernier, un clic dans la zone dessous donne un paragraphe où `fin` est saisi. Contexte tactile :
-// même chose avec `tap`. Rechargement : la page porte exactement ces blocs. Hors des hooks tant que
-// D-003 n'est pas levée. À la main, par le dev (H5) : le clavier virtuel sur un appareil tactile réel.
+// Un seul parcours, comme le texte d'AC12 (« contexte souris puis contexte tactile ») le permet : un
+// contexte tactile (`hasTouch`) où `click()` reste un geste de souris et `tap()` est le toucher.
+// Dans une page vide : trois accents graves, `json` et une espace ; `{ test }` puis Entrée trois fois
+// donnent un paragraphe sous le bloc, où `suite` est saisi ; un second bloc code en dernier, un clic
+// dans la zone dessous donne un paragraphe où `fin` est saisi ; un troisième, un `tap` donne `toucher`.
+// Rechargement : la page porte exactement ces blocs. Hors des hooks tant que D-003 n'est pas levée.
+// À la main, par le dev (H5) : le clavier virtuel sur un appareil tactile réel.
 // Un seul parcours, comme la spec : un contexte tactile (`hasTouch`) où `click()` reste une souris et
 // `tap()` est le toucher. Le geste se porte tout en bas de la zone, dans l'espace vide sous le
 // dernier bloc, et non au centre : c'est ce qui prouve qu'elle atteint le bas de la page.
@@ -53,12 +55,24 @@ async function zoneAtteintLeBas(zoneDeFin: Locator): Promise<void> {
   expect(reste).toBeLessThanOrEqual(1);
 }
 
+/** La ligne de fin a la largeur de la colonne d'édition (F-040-AC1), à un pixel près. */
+async function ligneDeLaLargeurDeLaColonne(zoneDeFin: Locator): Promise<void> {
+  const largeurs = await zoneDeFin.evaluate((zone) => {
+    const ligne = zone.querySelector("[data-ligne-de-fin]");
+    const colonne = zone.closest("main")?.querySelector('[role="textbox"]');
+    return [ligne?.getBoundingClientRect().width, colonne?.getBoundingClientRect().width];
+  });
+  expect(largeurs[0]).toBeGreaterThan(0);
+  expect(Math.abs((largeurs[0] ?? 0) - (largeurs[1] ?? -1))).toBeLessThanOrEqual(1);
+}
+
 /** Le geste, porté à 2 pixels du bas de la zone : l'espace vide sous le dernier bloc, pas la bande du haut. */
 async function gesteEnBas(
   zoneDeFin: Locator,
   agir: (position: { x: number; y: number }) => Promise<void>,
 ): Promise<void> {
   await zoneAtteintLeBas(zoneDeFin);
+  await ligneDeLaLargeurDeLaColonne(zoneDeFin);
   const boite = await zoneDeFin.boundingBox();
   expect(boite?.height ?? 0).toBeGreaterThan(100);
   await agir({ x: (boite?.width ?? 0) / 2, y: (boite?.height ?? 0) - 2 });
