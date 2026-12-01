@@ -1,68 +1,69 @@
-# STATE — notionLike — 2026-11-02
+# STATE — notionLike — 2026-12-01
 
 ## Où on en est
 
-Dépôt : `git@github.com:budocay/notionLike.git`. Clone neuf : `pnpm install --frozen-lockfile`. Prérequis : Node 26, pnpm 12.10.1, gitleaks, semgrep, trivy (`README.md`).
+Dépôt : `git@github.com:budocay/notionLike.git` (SSH cassé : HTTPS par `gh auth git-credential`). Clone neuf : `pnpm install --frozen-lockfile`. Prérequis : Node 26, pnpm 12.10.1, gitleaks, semgrep, trivy (`README.md`). Prompt de reprise sur une autre machine : `REPRISE.md`.
 
-`main` (`5eae856`) porte vingt-huit features DONE : F-001, F-002, F-004, F-030, F-008, F-003, F-009, F-011, F-029, F-010, F-014, F-027, F-007, F-012, F-013, F-028, F-017, F-031, F-006, F-005, F-033, F-018, F-032 (dérogation D-040), F-019 (dérogation D-043), F-020 (PR #17), F-046 (PR #19), F-035 (PR #20, 2026-11-02), F-036 (PR #21, 2026-11-02 ; D-040 résorbée, D-043 réduite et portée par F-050). Restes de chaque feature dans « Dette et limites » de `MEMORY/features/<F-id>.md`.
+`main` (`b4a7f14`, PR #22 `zero-dette`) porte vingt-huit features DONE (liste dans `MEMORY/INDEX.md`) et les specs validées F-048 à F-057. Décision du dev : zéro dette ouverte, puis tag `v0.1.0` (RC2) quand tout est fusionné et les e2e manuels joués.
 
-Décision du dev du 2026-11-02 : zéro dette ouverte. Tout ce qui est accepté est clos au `PROJECT_LOG.md` ; ce qui reste ouvert a une feature (F-034, F-048 à F-056). Les specs F-048 à F-056 sont des brouillons à valider une par une. Le tag `v0.1.0` (RC1) attend F-053 (D-038) ; le dev joue les e2e manuels avant le tag.
+Toutes les branches en cours sont poussées sur GitHub au 2026-12-01 ; les worktrees `../notionLike-<F-id>` sont à recréer (`git worktree add ../notionLike-F-0xx F-0xx`, `pnpm install`, puis copie par le dev de `infra/.env` et `apps/server/.env`). État de chaque branche :
 
-En cours, une branche et un worktree `../notionLike-<F-id>` par feature : F-034 (structure persistante, spec à valider) ; F-021 (dossier en correction, REPRISE D-046 et H13 du dev) ; F-040 (tour 5, reviewer-frontend escaladé au tour 3, D-051) ; F-038 (spec amendée à revalider) ; F-015, F-026, F-023 (conception faite) ; F-016 ; F-037 à F-045 et F-047 (specs validées, dossiers ouverts). Branche locale `rc-1` (jamais poussée) : essai du dev, à remplacer par le tag.
+- F-040 (`73c2cad`) : tour 8 codé (AC12 souris puis tactile), traçabilité et `ARCHITECTURE.md` alignés. Reste : dossier + 4 gates (reviewer-frontend, agent-securite, agent-architecte, craft). Si le relecteur rejette encore : proposer au dev une DEROGATION. D-051 à clore.
+- F-038 (`94cadb9`) : spec amendée validée, AC13/AC14 cités. Dernier dossier FAIL par délais sous charge (pas par le code) : relancer dossier + gates à charge basse.
+- F-021 (`e4ff28d`) : corrections d'architecture du tour (dossier `vues-de-table/calendrier/`, `resterFocalisable` retiré). Reste : alignement `ARCHITECTURE.md` par l'architecte, dossier, gates.
+- F-034 (`b6dec68`) : spec structurelle validée (ADR-0026). Bloquée par le commit dev de `.dependency-cruiser.cjs` (règle `document-coeur-pur` élargie à `table-tenue` et `suite-ordonnee`). Puis `dossier-revue.sh --conception`, gate architecte, blocs 2 à 8 par agent-frontend.
+- F-049 (`485225f`) : code complet (serveur, contrats, sonde `packages/db`), `ARCHITECTURE.md` aligné. Reste : dossier + gates (reviewer-backend, reviewer-api, reviewer-bdd, agent-securite, agent-architecte, craft), fiche `MEMORY/features/F-049.md` avec la mesure d'AC11 (rapport 8,22 avant, 0,5 à 1,96 après). À juger en revue : test F-008-AC17 « requête en vol rejetée à la fermeture » supprimé car contraire à AC9.
+- F-054 (`3ea482b`) : délais mesurés (pire ×3) web, document, serveur, db. Reste : diff `vitest.config.*` à commiter par le dev (`testTimeout`/`hookTimeout` 27 000), deux décisions du dev ci-dessous, dossier, gates (frontend, backend, bdd). Ajouter à D-049 : `compte-zone.test.tsx:119` (F-010-AC1, dépassement de 5 s sous charge le 2026-11-10).
+- F-051 (`5005df6`), F-052 (`e4547fd`), F-055 (`310ea58`) : conception faite (ADR-0027, 0028, 0029 proposées, notes `docs/decisions/F-05x-conception.md`), veille commitée. Reste : `dossier-revue.sh --conception` + gate architecte, une feature à la fois ; puis blocs producteurs ; le dev commite les diffs de `ci.yml` (F-051, F-052).
+- F-015, F-016, F-023, F-026 : conception faite, fichiers protégés à commiter par le dev. F-037, F-039, F-041 à F-045, F-047 : specs validées, revues de conception à faire.
+- Pas commencées : F-048, F-050, F-053 (bloque la RC), F-056, F-057 (après F-038).
 
-CI GitHub Actions (`.github/workflows/ci.yml`) : `main` protégée (PR obligatoire, merge commit seul, checks `commits`, `controles`, `typecheck`, `gates`, branche à jour). Hooks git débranchés le 2026-10-21 : la CI est la seule barrière.
+ADR à accepter par le dev : 0020 (F-023), 0025 (F-015), 0026 (F-034), 0027 à 0029 (F-051, F-052, F-055).
 
-ADR : acceptées 0013 à 0019 et les amendements de F-018 et F-032. ADR-0020 (F-023), 0021 à 0023 et les amendements de F-016 (ADR-0009) et F-026 (ADR-0004, 0006, 0011) : acceptées à la fusion de leur feature (décision du 2026-11-02). À accepter par le dev : ADR-0025 (F-015, présence), ADR-0026 (F-034, suite ordonnée persistante), ADR-0020 (F-023).
-
-Lancer l'application : `pnpm -w pile preparer` (une fois), `pnpm -w pile demarrer`, puis `pnpm --filter @notionlike/web dev` sur `http://127.0.0.1:5173`. Mot de passe d'un volume ancien : `pnpm -w pile accorder` dans le clone principal seulement, jamais `down -v`.
-
-Décisions du dev en vigueur : features en parallèle si leurs dossiers sont disjoints ; tours de correctifs puis dérogation du dev ; fusion par l'orchestrateur (`gh pr create`, `gh pr merge --merge` quand les 4 checks sont verts), traçabilité dans la branche avant la PR. Délai des tests lents : 12 000 ms (F-035 H2, repris par F-054).
+Lancer l'application : `pnpm -w pile preparer` (une fois), `pnpm -w pile demarrer`, puis `pnpm --filter @notionlike/web dev` sur `http://127.0.0.1:5173`. Jamais `docker compose down -v`.
 
 ## Prochaine action prévue
 
-1. Au dev : valider F-034 et le lot F-048 à F-057 (une spec par commit), revalider F-038.
-2. F-053 en premier (bloque la RC1), puis le tag `v0.1.0` après les e2e manuels du dev.
-3. F-034 (conception), F-021 (REPRISE D-046, H13), puis F-037 à F-045 et F-047 ; F-015, F-016, F-023, F-026 (fichiers protégés commités par le dev).
-4. Lot de dettes : F-054, F-048, F-050, F-049, F-055, F-056 ; F-051 puis F-052 (le dev commite `ci.yml`).
-5. Au dev : règle dependency-cruiser `espaces-par-un-seul-module` ; shellcheck dans `.agents/outils.env` ; `LC_ALL=C sed` dans `controles.sh:32` ; alléger le crochet `Stop` ; e2e manuels (filtres-et-tris, kanban AC29, calendrier, largeurs, F-032-AC34, F-018 H9 et AC56, F-033-AC26, F-031-AC28).
+Recréer les worktrees de F-038, F-040, F-049, puis lancer à charge basse, l'un après l'autre, `dossier-revue.sh` et les gates de F-038, F-040, F-049 ; en parallèle, conception de F-051, F-052, F-055 et alignement `ARCHITECTURE.md` de F-021.
+
+Décisions attendues du dev :
+
+1. F-034 : commiter `.dependency-cruiser.cjs` (règle `document-coeur-pur`).
+2. F-054 : F-017-AC25 (`table-contrat.test.ts:203`, `pnpm typecheck` imbriqué, 43 s sous charge) — retirer de `pnpm test` (recommandé, le job CI `typecheck` le couvre), découper, ou dérogation ; AC1 « 12 000 » contre AC3 « pire ×3 » (recommandé : AC3, amender AC1).
+3. F-051 : empreinte `postgres:18.6` — garder `74935e72…` (celle de `infra/docker-compose.yml`, recommandé) ou passer à `e3d24f69…` (tag republié le 2026-11-06) dans les deux fichiers.
+4. Retenu sauf avis contraire : F-051 service dans le job `controles` et étape `if: !cancelled()` ; F-052 dates du registre écrites par le dev seul, `e2e` requis après F-053 et dix passages verts ; F-055 plancher Compose 2.24.4 (publication confirmée ; `!reset` et `--progress quiet` non confirmés).
+5. Au dev : alléger le crochet `Stop` ; shellcheck dans `.agents/outils.env` ; `LC_ALL=C sed` dans `controles.sh:32` ; règle `espaces-par-un-seul-module` ; e2e manuels avant le tag.
 
 ## Dettes ouvertes
 
 Chacune a sa feature ; une dette sans feature est close au `PROJECT_LOG.md`.
 
-- D-002 Tests d'intégration du serveur sur PGlite, pas sur PostgreSQL réel — F-051.
-- D-003 Bout en bout, captures et `preuve:construction` hors de la CI — F-052.
-- D-010 Lecture brute sans borne, depuis F-030 ; D-050 redistribution du rang non prouvée contre une borne abaissée (part F-029 de l'ancienne D-018) — F-048.
-- D-011 Sonde hors délai qui garde sa connexion ; D-023 sans limite de débit au passage en WebSocket, copie du document d'espace à chaque mise à jour, plafond de 500 connexions — F-049 (présence usurpable : F-015).
-- D-016 Coutures de `creerApplication`, `lireConfiguration`, variables du service ; D-024 AC41, AC10, AC45 de F-013 — F-056.
-- D-020, D-022 Débordement à 360 px de la légende du `Tableau` ; D-037 bloc vide sans poignée sur écran étroit ; D-038 `e2e/demonstration.spec.ts` (F-004-AC45 à 360 px) rouge sur `main`, conteneurs de 479 et 589 px pour 326, origine « depuis F-018 » ou « venu de F-014 » à nommer — F-053, bloquante pour la RC1.
-- D-030 Compose 2.24.0 à 2.24.3 admises sans preuve (plancher 2.24.4 si publiée, sinon close) ; D-031 `PGPASSWORD` dans l'environnement du client `docker` — F-055.
-- D-043 F-019, réduite par F-036 à ses non-bloquants sans couture (mémoïsation de `triActif`/`triDe`, commentaires périmés de `use-vue-tableau.ts:73` et `BarresDeDefinition.tsx:2-3`, branche `return 0` de `tris.ts:52`) — portée par F-050 (AC11 à AC15). D-040 résorbée par F-036.
-- D-041 `creerLigne` quadratique (5 000 lignes : 48 à 52 s) — F-034.
-- D-046 Reprise du dev sur F-021 (revue, architecture) — close à la fusion de F-021.
-- D-049 Tests lents hors F-035, `beforeAll` de `connexion`, `passe`, `refus` au-delà de 10 s, `adoption.test.ts:33`, `table-abonnement`, `compte-ecrans`, `page-ouverture`, `table-coutures` (crochet `Stop`, charge 40 à 165), cause racine le crochet `Stop` ; deux instabilités constatées sur `main` sous charge : `apps/web/test/barre-du-haut.test.tsx:382` et `apps/web/test/page-ouverture.test.tsx` (F-003-AC1, F-003-AC36 : « Nouvelle page » introuvable, rendu vide, suite complète à 328 s pendant que d'autres suites tournaient) — F-054.
-- D-051 Escalade reviewer-frontend de F-040 au tour 3, REPRISE du dev du 2026-11-06/10 — close quand le gate passe (F-040).
-
-Closes le 2026-11-02 : D-004, D-006 à D-009, D-013, D-014 à D-029 sauf celles citées ci-dessus, D-032 à D-035, D-047, D-048 (détail au journal).
+- D-002 Tests d'intégration sur PGlite, pas PostgreSQL réel — F-051.
+- D-003 Bout en bout, captures, `preuve:construction` hors CI — F-052.
+- D-010 Lecture brute sans borne ; D-050 redistribution du rang non prouvée — F-048.
+- D-011 Sonde hors délai qui garde sa connexion ; D-023 débit WebSocket, copie du document d'espace, plafond 500 — F-049 (code fait, en revue).
+- D-016 Coutures de `creerApplication`, `lireConfiguration` ; D-024 F-013 AC41, AC10, AC45 — F-056.
+- D-020, D-022, D-037, D-038 Écran étroit, `demonstration.spec.ts` rouge à 360 px — F-053, bloquante pour la RC.
+- D-030 Compose sous 2.24.4 ; D-031 `PGPASSWORD` dans l'environnement du client `docker` — F-055.
+- D-041 `creerLigne` quadratique — F-034.
+- D-043 Non-bloquants de F-019 — F-050.
+- D-046 Reprise du dev sur F-021 — close à la fusion de F-021.
+- D-049 Tests lents et instables sous charge (crochet `Stop`) — F-054.
+- D-051 Escalade reviewer-frontend de F-040 — close quand le gate passe.
 
 ## État des contrôles / gates
 
-Verdicts dans `MEMORY/gates.log`, déroulé dans `PROJECT_LOG.md`. F-035 : tour 5 tout vert, reprise D-042 du dev ; F-046 : tour 3 tout vert. UNVERIFIED listé : aucun. F-036 : tour 3 sur `c438b3923b0c` tout vert, fusionnée (PR #21). Les dossiers des branches F-021, F-034 sont à refaire après intégration de `main`.
+Verdicts dans `MEMORY/gates.log` de chaque branche. F-040 tour 7 : sécurité, architecture, craft PASS sur `1b3c6780bb58` ; reviewer-frontend CHANGES_REQUESTED (AC12), corrigé au tour 8, non relu. F-021 : reviewer-frontend APPROVED, sécurité et craft PASS, architecture FAIL (corrigé, non relu). F-038 : dossier FAIL (délais sous charge) sur `937810a6c750`. F-049, F-054, F-051, F-052, F-055 : aucun dossier encore. UNVERIFIED : aucun.
 
 ## Pièges actifs
 
-- Le classifieur de Claude Code refuse à l'orchestrateur : `.agents/**`, lignes DEROGATION/REPRISE, `gh api` sur les réglages, `git merge` et `git status` dans les worktrees, réécriture d'historique, parfois un push. Jamais de contournement : bloc de commandes au dev.
-- Les validations de spec sont toujours un commit `Agent: dev` (une spec par commit, `Feature:` unique) : `perimetre.sh` refuse `specs/` à l'orchestrateur, y compris dans l'historique d'une branche.
-- Le crochet `Stop` relance la suite complète sur le clone principal à chaque fin de tour : lancer les dossiers en avant-plan.
-- Check `commits` : `Agent:`, `Feature:` et `Co-Authored-By:` dans le même dernier paragraphe (trois `--trailer`). `git merge` n'accepte pas `--trailer` : trailers dans un second `-m`.
-- Une spec retouchée passe `prettier --check` : un `*` nu dans du texte devient `_` ; motifs de fichiers entre backticks.
-- Un worktree n'a pas les fichiers non suivis : copier `infra/.env` et `apps/server/.env` du clone principal ; personne ne les lit.
-- Plusieurs suites en parallèle font dépasser des délais (PGlite, crochet `Stop`) : dossiers l'un après l'autre.
+- L'orchestrateur ne code pas : producteurs (frontend, backend, bdd, devops), agent-planif (specs, ROADMAP), architecte (conception ; `ARCHITECTURE.md` toujours aligné avant le dossier).
+- Réservé au dev (`Agent: dev`) : validations de spec, lignes DEROGATION/REPRISE, `.agents/**`, `.github/**`, `.dependency-cruiser.*`, `eslint.config.*`, `vitest.config.*`, `pnpm-workspace.yaml`, `.trivyignore`, clés `scripts` des `package.json`. Ne jamais lire ni copier les `.env*`.
+- Gates : 0 PASS, 2 FAIL, 3 ESCALADE (REPRISE du dev), 4 UNVERIFIED. Gates en parallèle ; dossiers l'un après l'autre et à charge basse (`sysctl -n vm.loadavg` sous 15) : le crochet `Stop` relance la suite complète à chaque fin de tour.
+- zsh : `$b:r` est un modificateur, écrire `${b}` ; `$G` n'est pas découpé en mots.
+- Check `commits` : trois `--trailer` (Agent, Feature, Co-Authored-By) dans le dernier paragraphe. Jamais de squash, jamais de push sur `main`.
+- Fusion : `gh pr merge N --repo budocay/notionLike --merge` quand les 4 checks sont verts, puis `git merge --ff-only origin/main` dans le clone principal.
 - Toute correction après revue change l'empreinte : dossier et gates à refaire.
 - Deux agents dans le même arbre commitent par chemins explicites, jamais `git add -A`.
-- Conflit sur `ARCHITECTURE.md` ou `MEMORY/VEILLE.md` : résolu par leur propriétaire (architecte, veille).
-- Une nouvelle vue de table modifie forcément des tests de F-018 et les listes de coutures : les nommer dans la spec (modèle : F-020-AC27, H12).
-- Branches d'archive à ne pas fusionner : `planification-reunie`, `F-008`, `archive-arbre-2026-10-08`, `archive-F-008-dernier-tour` ; distantes `F-011`, `F-003`.
-- Après un redémarrage, la conversation principale peut tourner sous `token-eco:eco`, dont le hook de périmètre refuse Write : la traçabilité passe alors par agent-planif.
-- SSH GitHub cassé dans la session : push par HTTPS avec `gh auth git-credential` (jamais de push sans demande du dev).
-- Les tests lents portent un délai explicite et un commentaire identique (F-035 ; 12 000 ms depuis le 2026-11-02, F-054) ; une attente se fait par `waitFor` sur l'état observable, jamais par délai fixe.
+- Branches d'archive à ne pas fusionner : `planification-reunie`, `F-008`, `archive-arbre-2026-10-08`, `archive-F-008-dernier-tour`, `rc-1` (locale).
+- Tests lents : délai explicite et commentaire identique, attente par `waitFor`, jamais par délai fixe.
