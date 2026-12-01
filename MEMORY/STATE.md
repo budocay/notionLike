@@ -6,7 +6,7 @@ Dépôt : `git@github.com:budocay/notionLike.git` (SSH cassé : HTTPS par `gh au
 
 `main` (`b4a7f14`, PR #22 `zero-dette`) porte vingt-huit features DONE (liste dans `MEMORY/INDEX.md`) et les specs validées F-048 à F-057. Décision du dev : zéro dette ouverte, puis tag `v0.1.0` (RC2) quand tout est fusionné et les e2e manuels joués.
 
-Toutes les branches en cours sont poussées sur GitHub au 2026-12-01 ; les worktrees `../notionLike-<F-id>` sont à recréer (`git worktree add ../notionLike-F-0xx F-0xx`, `pnpm install`, puis copie par le dev de `infra/.env` et `apps/server/.env`). État de chaque branche :
+Toutes les branches en cours sont poussées sur GitHub au 2026-12-01 ; les worktrees `../notionLike-<F-id>` sont à recréer (`git worktree add ../notionLike-F-0xx F-0xx`, `pnpm install`, puis `pnpm -w pile preparer`, qui crée `infra/.env` et `apps/server/.env` s'ils manquent). État de chaque branche :
 
 - F-040 (`73c2cad`) : tour 8 codé (AC12 souris puis tactile), traçabilité et `ARCHITECTURE.md` alignés. Reste : dossier + 4 gates (reviewer-frontend, agent-securite, agent-architecte, craft). Si le relecteur rejette encore : proposer au dev une DEROGATION. D-051 à clore.
 - F-038 (`94cadb9`) : spec amendée validée, AC13/AC14 cités. Dernier dossier FAIL par délais sous charge (pas par le code) : relancer dossier + gates à charge basse.
